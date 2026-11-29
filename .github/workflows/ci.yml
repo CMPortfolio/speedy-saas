@@ -1,0 +1,161 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  checks:
+    name: Typecheck, lint, format, test, build (affected)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 54322:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      # Dummy values so `next build` can evaluate the env schema without a Supabase project.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-build-anon-key
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Affected checks
+        env:
+          TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}
+        run: pnpm turbo run typecheck lint test build --affected --continue
+
+  template:
+    name: Scaffold a throwaway tool, build it, run its smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 54322:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      # Dummy values so `next build` and the smoke test run without a Supabase project.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-smoke-anon-key
+      APP_URL: http://127.0.0.1:3999
+      PORT: 3999
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Scaffold ci-smoke
+        run: pnpm new-tool ci-smoke --name "CI Smoke"
+      - run: pnpm install --no-frozen-lockfile
+      - name: Checks and build
+        run: pnpm turbo run typecheck lint test build --filter=@speedy/ci-smoke
+      - name: Install Playwright browser
+        run: pnpm --filter @speedy/ci-smoke exec playwright install --with-deps chromium
+      - name: Smoke test
+        run: pnpm --filter @speedy/ci-smoke test:e2e
+      - name: Nothing throwaway is committed
+        run: |
+          git checkout -- packages/registry/src/tools.ts pnpm-lock.yaml
+          rm -rf apps/ci-smoke packages/db/supabase/migrations/*_ci_smoke_init.sql
+          test -z "$(git status --porcelain)" || { git status --porcelain; exit 1; }
+
+  e2e:
+    name: E2E and database tests (${{ matrix.app }}, local Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [job-photos, missed-call, rain-day]
+    env:
+      # Runs against the local Supabase stack from packages/db/local (the same one developers use);
+      # the demo keys are read from its docker-compose file below, not copied into this workflow.
+      DB_TESTS: 1
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Start the local Supabase stack and apply the migrations
+        run: pnpm --filter @speedy/db db:local:up
+
+      - name: Read the local demo keys
+        run: |
+          compose=packages/db/local/docker-compose.yml
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(grep -m1 'x-anon-key' $compose | awk '{print $3}')" >> "$GITHUB_ENV"
+          echo "SUPABASE_SERVICE_ROLE_KEY=$(grep -m1 'x-service-key' $compose | awk '{print $3}')" >> "$GITHUB_ENV"
+
+      - name: Install Playwright browser
+        run: pnpm --filter @speedy/${{ matrix.app }} exec playwright install --with-deps chromium
+
+      - name: Database-backed tests
+        run: pnpm turbo run test --filter=@speedy/db --filter=@speedy/${{ matrix.app }}
+
+      - name: E2E
+        run: pnpm turbo run test:e2e --filter=@speedy/${{ matrix.app }}
+
+      - name: Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.app }}
+          path: |
+            apps/${{ matrix.app }}/playwright-report
+            apps/${{ matrix.app }}/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Local Supabase logs
+        if: failure()
+        run: docker compose -f packages/db/local/docker-compose.yml logs --tail=200

@@ -5,7 +5,7 @@ export interface MessageFieldProps {
 
 /**
  * The editable message. {first_name} and {new_day} are filled in per customer in the preview
- * above it. A customer's first text also gets "Business. Reply STOP to opt out." added.
+ * below it.
  */
 export function MessageField({ value, onChange }: MessageFieldProps) {
   return (
@@ -23,9 +23,8 @@ export function MessageField({ value, onChange }: MessageFieldProps) {
         aria-describedby="template-hint"
       />
       <p id="template-hint" className="text-sm text-muted">
-        {'{first_name}'} and {'{new_day}'} are filled in for each customer, as you see above.
-        Customers who have never heard from you also get a line at the end with your business name
-        and how to opt out.
+        {'{first_name}'} and {'{new_day}'} are filled in for each customer, as you see below. Each
+        text goes from your own phone, so replies come straight to you.
       </p>
     </div>
   );

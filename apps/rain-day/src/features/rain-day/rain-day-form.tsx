@@ -1,24 +1,28 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useMemo, useState, useSyncExternalStore, useTransition } from 'react';
 
-import { Button } from '@speedy/ui/button';
+import { firstName, formatUsPhone } from '@speedy/lib/phone';
 import { EmptyState } from '@speedy/ui/empty-state';
+import { TextFromPhone } from '@speedy/ui/text-from-phone';
 
 import { ButtonLink } from '@/components/button-link';
 import { addDays, describeNewDay } from '@/lib/dates';
 import { weekdayName } from '@/lib/weekday';
 
-import { ConfirmSendModal, texts } from './confirm-send-modal';
-import type { SendMode } from '@/features/practice/gate';
-import { PracticeBanner } from '@/features/practice/practice-banner';
-import { NO_SENDER_MESSAGE } from '@/features/settings/owner-cell';
-
 import { DatePickers } from './date-pickers';
-import { CustomerRow, type FormCustomer } from './customer-row';
+import type { SkipReason } from './plan';
 import { MessageField } from './message-field';
-import { submitRainDay } from './submit';
+import { renderMessage } from './template';
+
+export interface FormCustomer {
+  id: string;
+  name: string;
+  phone: string;
+  /** Set when this customer will be skipped. */
+  skip: SkipReason | null;
+}
 
 export interface RainDayFormProps {
   from: string;
@@ -28,11 +32,63 @@ export interface RainDayFormProps {
   day: number;
   customers: FormCustomer[];
   initialTemplate: string;
-  businessName: string;
-  /** practice: no number yet. ready: send for real. blocked: a number but no Messaging Service. */
-  mode: SendMode;
 }
 
+const SKIP_NOTES: Record<SkipReason, string> = {
+  opted_out: 'Asked not to get texts. Skipped.',
+  non_us: 'Not a US number. Skipped.',
+};
+
+const CHANGED = 'rain-day:texted-changed';
+
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener('storage', onChange);
+  window.addEventListener(CHANGED, onChange);
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener(CHANGED, onChange);
+  };
+}
+
+/**
+ * Which customers the owner already texted for this rain day, kept on this phone only. The
+ * server has no localStorage, so it renders nobody as texted and the phone fills the ticks in.
+ */
+function useTexted(key: string) {
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => {
+      try {
+        return window.localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    },
+    () => null,
+  );
+  const texted = useMemo<ReadonlySet<string>>(() => {
+    try {
+      return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+    } catch {
+      return new Set();
+    }
+  }, [raw]);
+  function mark(id: string) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify([...new Set(texted).add(id)]));
+      window.dispatchEvent(new Event(CHANGED));
+    } catch {
+      // Private mode: the ticks just won't show.
+    }
+  }
+  return [texted, mark] as const;
+}
+
+/**
+ * Pick the day that's off and the new day, then text each customer from the owner's own phone.
+ * Every "Text" button opens Messages with that customer's number and message filled in; the
+ * owner taps send there and comes back for the next one. Nothing is sent by us.
+ */
 export function RainDayForm({
   from,
   to,
@@ -40,60 +96,29 @@ export function RainDayForm({
   day,
   customers,
   initialTemplate,
-  businessName,
-  mode,
 }: RainDayFormProps) {
   const router = useRouter();
   const [navigating, startNavigation] = useTransition();
-  const [sending, startSending] = useTransition();
-  // Made once when the form opens; every tap on Send carries it, so a retry cannot text twice.
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [template, setTemplate] = useState(initialTemplate);
-  const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
-  const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [texted, markTexted] = useTexted(`rain-day:texted:${from}:${to}`);
 
   const newDay = describeNewDay(to, today);
-  const sendable = customers.filter((c) => !c.skip && !unticked.has(c.id));
-  const skipped = customers.filter((c) => c.skip).length;
+  const toText = customers.filter((c) => !c.skip);
+  const done = toText.filter((c) => texted.has(c.id)).length;
+  const next = toText.find((c) => !texted.has(c.id));
   const dateError =
     from === to ? 'Pick a different day.' : to < today ? 'Pick today or later.' : undefined;
-  // The server decides the mode again for every send; this only picks the screen.
-  const practice = mode === 'practice';
-  const canSend = mode !== 'blocked' && sendable.length > 0 && template.trim() !== '' && !dateError;
+  const ready = !dateError && template.trim() !== '';
 
   function go(nextFrom: string, nextTo: string) {
     startNavigation(() => router.replace(`/rain-day?from=${nextFrom}&to=${nextTo}`));
   }
 
-  function toggle(id: string) {
-    setUnticked((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  }
-
-  function send() {
-    setError(null);
-    startSending(async () => {
-      const result = await submitRainDay(practice, {
-        idempotencyKey,
-        from,
-        to,
-        template,
-        // Skipped customers go along so the send records them as skipped.
-        customerIds: customers.filter((c) => c.skip || !unticked.has(c.id)).map((c) => c.id),
-      });
-      setConfirming(false);
-      if (result.href) router.push(result.href);
-      else setError(result.error ?? null);
-    });
-  }
+  const message = (c: FormCustomer) => renderMessage(template, { name: c.name, newDay });
+  const first = (c: FormCustomer) => firstName(c.name) || c.name;
 
   return (
     <div className="flex flex-col gap-6">
-      {practice && <PracticeBanner />}
       <DatePickers
         from={from}
         to={to}
@@ -114,53 +139,72 @@ export function RainDayForm({
         />
       ) : (
         <>
+          <MessageField value={template} onChange={setTemplate} />
+
           <section aria-busy={navigating} className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold">
-              {weekdayName(day)} customers ({sendable.length} of {customers.length} will get a text)
+              {weekdayName(day)} customers ({done} of {toText.length} texted)
             </h2>
+            {ready && next ? (
+              <div className="rounded-brand border border-primary bg-brand-soft p-4">
+                <p className="mb-3 text-sm text-ink">
+                  Next up: <strong>{next.name}</strong>. Tap send in Messages, then come back here.
+                </p>
+                <TextFromPhone
+                  body={message(next)}
+                  to={next.phone}
+                  label={`Text ${first(next)}`}
+                  onUse={() => markTexted(next.id)}
+                  fullWidth
+                />
+              </div>
+            ) : null}
+            {ready && !next && toText.length > 0 ? (
+              <p
+                role="status"
+                className="rounded-brand border border-border bg-surface p-4 text-ink"
+              >
+                Everyone on {weekdayName(day)} has their text. Nice work.
+              </p>
+            ) : null}
             <ul aria-label="Customers to text" className="flex flex-col gap-2">
               {customers.map((c) => (
-                <CustomerRow
+                <li
                   key={c.id}
-                  customer={c}
-                  ticked={!c.skip && !unticked.has(c.id)}
-                  newDay={newDay}
-                  template={template}
-                  businessName={businessName}
-                  onToggle={toggle}
-                />
+                  className="flex flex-col gap-2 rounded-brand border border-border bg-surface px-4 py-3"
+                  data-testid="rain-day-customer"
+                >
+                  <span className="text-base font-medium text-ink">
+                    {c.name}{' '}
+                    <span className="text-sm font-normal text-muted">{formatUsPhone(c.phone)}</span>
+                    {texted.has(c.id) ? (
+                      <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-deep">
+                        Texted
+                      </span>
+                    ) : null}
+                  </span>
+                  {c.skip ? (
+                    <span className="text-sm text-muted">{SKIP_NOTES[c.skip]}</span>
+                  ) : (
+                    <>
+                      <span className="text-sm text-muted">{message(c)}</span>
+                      {ready ? (
+                        <TextFromPhone
+                          body={message(c)}
+                          to={c.phone}
+                          label={texted.has(c.id) ? `Text ${first(c)} again` : `Text ${first(c)}`}
+                          variant="secondary"
+                          onUse={() => markTexted(c.id)}
+                        />
+                      ) : null}
+                    </>
+                  )}
+                </li>
               ))}
             </ul>
           </section>
-          <MessageField value={template} onChange={setTemplate} />
-          {mode === 'blocked' && (
-            <p role="status" className="text-sm text-ink">
-              {NO_SENDER_MESSAGE}
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="text-sm text-danger">
-              {error}
-            </p>
-          )}
-          <Button size="lg" fullWidth disabled={!canSend} onClick={() => setConfirming(true)}>
-            {practice
-              ? `Send as practice (${texts(sendable.length)})`
-              : `Send ${texts(sendable.length)}`}
-          </Button>
         </>
       )}
-
-      <ConfirmSendModal
-        open={confirming}
-        sending={sending}
-        count={sendable.length}
-        skipped={skipped}
-        newDay={newDay}
-        practice={practice}
-        onCancel={() => setConfirming(false)}
-        onConfirm={send}
-      />
     </div>
   );
 }

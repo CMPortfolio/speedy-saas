@@ -29,9 +29,8 @@ export default function LandingPage() {
         }
       />
       <p className="text-muted" data-testid="why-sign-in">
-        You sign in first, because this keeps your business number and your cell on file. That is
-        how it knows which calls you missed and where to send the replies. Nothing is saved until
-        you do.
+        You sign in first so your text is saved for next time. Every text goes from your own phone,
+        so callers see your number and their replies come straight to you.
       </p>
       <section aria-labelledby="how" className="space-y-4">
         <h2 id="how" className="text-3xl text-ink">
@@ -40,26 +39,20 @@ export default function LandingPage() {
         <Steps
           items={[
             {
-              body: 'You tell us your business name, your cell and what to text. About three minutes.',
+              body: 'You save your business name and the text callers get. About a minute.',
             },
             {
-              body: (
-                <>
-                  You dial one code on your phone so calls you don&apos;t answer go to your
-                  missed-call number.
-                </>
-              ),
+              body: 'You miss a call on a job. Copy the number from your Recents and paste it in.',
             },
-            { body: 'The caller gets your text within seconds, asking what they need.' },
             {
-              body: 'Their reply lands in one list and gets texted to your cell. Tap to call back, or mark it Booked or Junk.',
+              body: 'Tap once and Messages opens with your text ready. Tap send. It goes from your number.',
+            },
+            {
+              body: 'Their reply comes straight to your phone, so you can quote the job before they call the next guy.',
             },
           ]}
         />
-        <p className="text-muted">
-          Works on your phone, no app to install. It just gets you the lead before they call the
-          next guy.
-        </p>
+        <p className="text-muted">Works on your phone, no app to install and no new number.</p>
       </section>
     </div>
   );

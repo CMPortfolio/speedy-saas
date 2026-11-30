@@ -562,6 +562,9 @@ importers:
 
   packages/ui:
     dependencies:
+      '@speedy/lib':
+        specifier: workspace:*
+        version: link:../lib
       '@speedy/registry':
         specifier: workspace:*
         version: link:../registry

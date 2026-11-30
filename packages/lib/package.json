@@ -12,7 +12,8 @@
     "./phone": "./src/phone.ts",
     "./ids": "./src/ids.ts",
     "./photos": "./src/photos.ts",
-    "./device-claims": "./src/device-claims.ts"
+    "./device-claims": "./src/device-claims.ts",
+    "./sms-link": "./src/sms-link.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

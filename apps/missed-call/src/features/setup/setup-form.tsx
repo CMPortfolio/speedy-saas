@@ -139,7 +139,7 @@ export function SetupForm({ line, numberReady }: { line: MyLine | null; numberRe
         autoComplete="tel"
         value={f.ownerCell}
         onChange={f.setOwnerCell}
-        hint="Where leads get texted to you."
+        hint="The phone you text callers back from."
         error={errors.ownerCell}
       />
       <TextArea
@@ -175,7 +175,7 @@ export function SetupForm({ line, numberReady }: { line: MyLine | null; numberRe
         <p role="status" data-testid="setup-saved" className="text-base font-medium text-ink">
           {numberReady
             ? 'Saved. Callers you miss will get this text.'
-            : "Saved. Your missed-call number isn't ready yet, so callers won't get this text until it is."}
+            : 'Saved. Text back a missed call below.'}
         </p>
       )}
       <Button type="submit" size="lg" fullWidth loading={pending}>

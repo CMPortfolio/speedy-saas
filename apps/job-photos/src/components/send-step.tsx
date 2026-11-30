@@ -8,6 +8,8 @@ import { Button, buttonClasses } from '@speedy/ui/button';
 
 export interface SendStepProps {
   shareUrl: string;
+  /** The PIN the customer types to open the link. Sent in the same text. */
+  sharePin: string;
   businessName: string;
   before: number;
   after: number;
@@ -30,11 +32,12 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 /** The text that goes with the link, from the owner's own phone. */
-export function linkMessage(businessName: string, shareUrl: string): string {
+export function linkMessage(businessName: string, shareUrl: string, sharePin: string): string {
   const who = businessName.trim();
-  return who
+  const lead = who
     ? `Hi, it's ${who}. Here are the before and after photos of your job: ${shareUrl}`
     : `Here are the before and after photos of your job: ${shareUrl}`;
+  return `${lead} PIN: ${sharePin}`;
 }
 
 /**
@@ -42,7 +45,14 @@ export function linkMessage(businessName: string, shareUrl: string): string {
  * app with the link filled in, so it comes from the owner's number. The share sheet (when the
  * browser has one) and Copy link stay as other ways to send it.
  */
-export function SendStep({ shareUrl, businessName, before, after, onAnother }: SendStepProps) {
+export function SendStep({
+  shareUrl,
+  sharePin,
+  businessName,
+  before,
+  after,
+  onAnother,
+}: SendStepProps) {
   const [copy, setCopy] = useState<CopyState>('idle');
   const [shareSupported] = useState(canShare);
 
@@ -51,7 +61,7 @@ export function SendStep({ shareUrl, businessName, before, after, onAnother }: S
       ? `${businessName}: before and after photos of your job`
       : 'Before and after photos of your job';
     try {
-      await navigator.share({ title: text, text, url: shareUrl });
+      await navigator.share({ title: text, text: `${text}. PIN: ${sharePin}`, url: shareUrl });
     } catch (e) {
       // The owner closed the sheet: nothing to do. Anything else: fall back to copying.
       if ((e as { name?: string }).name !== 'AbortError') await handleCopy();
@@ -59,7 +69,7 @@ export function SendStep({ shareUrl, businessName, before, after, onAnother }: S
   };
 
   const handleCopy = async () => {
-    setCopy((await copyText(shareUrl)) ? 'copied' : 'failed');
+    setCopy((await copyText(`${shareUrl} PIN: ${sharePin}`)) ? 'copied' : 'failed');
   };
 
   return (
@@ -78,8 +88,14 @@ export function SendStep({ shareUrl, businessName, before, after, onAnother }: S
           className="min-h-tap w-full rounded-brand border border-border bg-surface px-3 text-base text-ink"
         />
       </label>
+      <p className="text-base text-ink" data-testid="share-pin">
+        PIN: <strong className="font-mono text-lg tracking-widest">{sharePin}</strong>
+        <span className="block text-sm text-muted">
+          The customer types it to see the photos. It goes in the same text as the link.
+        </span>
+      </p>
       <a
-        href={smsHref(linkMessage(businessName, shareUrl))}
+        href={smsHref(linkMessage(businessName, shareUrl, sharePin))}
         className={buttonClasses({ size: 'lg', fullWidth: true })}
         data-testid="text-link"
       >
@@ -109,7 +125,7 @@ export function SendStep({ shareUrl, businessName, before, after, onAnother }: S
         data-testid="copy-link"
         aria-live="polite"
       >
-        {copy === 'copied' ? 'Copied' : 'Copy link'}
+        {copy === 'copied' ? 'Copied' : 'Copy link and PIN'}
       </Button>
       {copy === 'failed' ? (
         <p role="alert" className="text-sm text-danger">

@@ -23,7 +23,7 @@ function sharedTagCount(a: Tool | undefined, b: Tool): number {
 /**
  * Up to `limit` other live tools to show under the current one.
  * Tools sharing more trade tags with the current tool come first; ties keep registry order.
- * Never returns the current tool, a `building` entry or the website.
+ * Never returns the current tool, a `building` entry, one marked `inFooter: false` or the website.
  * An unknown `currentSlug` (a tool scaffolded but not yet registered) just returns live tools.
  */
 export function selectMoreTools(
@@ -33,7 +33,13 @@ export function selectMoreTools(
 ): Tool[] {
   const current = currentSlug === undefined ? undefined : getTool(currentSlug, tools);
   return tools
-    .filter((tool) => tool.kind === 'tool' && tool.status === 'live' && tool.slug !== currentSlug)
+    .filter(
+      (tool) =>
+        tool.kind === 'tool' &&
+        tool.status === 'live' &&
+        tool.inFooter !== false &&
+        tool.slug !== currentSlug,
+    )
     .map((tool, index) => ({ tool, index, shared: sharedTagCount(current, tool) }))
     .sort((a, b) => b.shared - a.shared || a.index - b.index)
     .slice(0, Math.max(0, limit))

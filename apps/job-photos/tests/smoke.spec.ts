@@ -73,6 +73,7 @@ test('one-moment flow: details, before, after, note (API mocked)', async ({ page
         shareSlug: 'abcdefghijklmnopqrstuv',
         shareUrl: 'http://127.0.0.1:3001/j/abcdefghijklmnopqrstuv',
         claimToken: 'tok',
+        sharePin: '0427',
       }),
     }),
   );
@@ -149,13 +150,18 @@ test('one-moment flow: details, before, after, note (API mocked)', async ({ page
   await expect(page.getByTestId('share-url')).toHaveValue(
     'http://127.0.0.1:3001/j/abcdefghijklmnopqrstuv',
   );
+  await expect(page.getByTestId('share-pin')).toContainText('0427');
+  const textLink = (await page.getByTestId('text-link').getAttribute('href')) ?? '';
+  expect(decodeURIComponent(textLink)).toContain(
+    'http://127.0.0.1:3001/j/abcdefghijklmnopqrstuv PIN: 0427',
+  );
   await page.getByTestId('copy-link').click();
   await expect(page.getByTestId('copy-link')).toHaveText('Copied');
   const save = page.getByTestId('save-my-jobs');
   await expect(save).toHaveAttribute('href', '/sign-in?next=/jobs');
   expect((await save.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([
-    'http://127.0.0.1:3001/j/abcdefghijklmnopqrstuv',
+    'http://127.0.0.1:3001/j/abcdefghijklmnopqrstuv PIN: 0427',
   ]);
   expect(uploads.map((u) => u.kind)).toEqual(['before', 'after']);
   expect(uploads.every((u) => u.size > 0)).toBe(true);

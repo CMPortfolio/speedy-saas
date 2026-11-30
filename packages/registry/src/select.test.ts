@@ -112,3 +112,16 @@ describe('TOOLS', () => {
     expect(TOOLS.filter((t) => t.kind === 'website')).toHaveLength(1);
   });
 });
+
+describe('inFooter', () => {
+  it('keeps a live tool marked inFooter: false out of the footer', () => {
+    const tools = [tool('a', ['pool']), { ...tool('b', ['pool']), inFooter: false }];
+    expect(selectMoreTools(tools, undefined).map((t) => t.slug)).toEqual(['a']);
+  });
+
+  it('never shows MILO under the trades tools', () => {
+    for (const slug of ['job-photos', 'missed-call', 'rain-day']) {
+      expect(selectMoreTools(TOOLS, slug, 10).map((t) => t.slug)).not.toContain('milo');
+    }
+  });
+});

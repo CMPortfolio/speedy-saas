@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { randomInt } from 'node:crypto';
+
 import { createServiceSupabase } from '@speedy/auth/server';
 import type { Database } from '@speedy/db/types';
 import { hashClaimToken } from '@speedy/lib/device-claims';
@@ -22,6 +24,11 @@ function jobsDb() {
   return createServiceSupabase().schema('job_photos');
 }
 
+/** A 4-digit PIN for a share link, from a secure random source. */
+export function newSharePin(): string {
+  return String(randomInt(0, 10_000)).padStart(4, '0');
+}
+
 export function anonymousExpiry(now = new Date()): string {
   return new Date(now.getTime() + ANONYMOUS_JOB_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString();
 }
@@ -36,11 +43,13 @@ export async function createJob(
 ): Promise<Omit<CreatedJob, 'shareUrl'>> {
   const claimToken = randomToken();
   const shareSlug = randomSlug();
+  const sharePin = newSharePin();
   const { data, error } = await jobsDb()
     .from('jobs')
     .insert({
       owner_id: ownerId,
       share_slug: shareSlug,
+      share_pin: sharePin,
       title: input.title ?? null,
       note: input.note ?? null,
       business_name: input.business_name ?? null,
@@ -52,7 +61,7 @@ export async function createJob(
     .select('id')
     .single();
   if (error) throw error;
-  return { id: data.id, shareSlug, claimToken };
+  return { id: data.id, shareSlug, claimToken, sharePin };
 }
 
 export async function getJob(id: string): Promise<JobRow | null> {

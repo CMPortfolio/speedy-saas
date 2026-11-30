@@ -40,6 +40,8 @@ export interface Tool {
   tradeTags: readonly TradeTag[];
   status: ToolStatus;
   kind: ToolKind;
+  /** False keeps a live tool out of the "More from Naples AI" footer. Defaults to shown. */
+  inFooter?: boolean;
 }
 
 export const TOOLS: readonly Tool[] = [
@@ -55,12 +57,14 @@ export const TOOLS: readonly Tool[] = [
   {
     slug: 'milo',
     name: 'MILO',
-    pitch: 'Runs your Meta ads like a media buyer would, without the retainer.',
+    pitch: 'Lesson plans for teachers, ready in minutes.',
     // Railway project "milo", service milo-prod, custom domain app.milolessons.com.
+    // Out of the footer (Chris, 2026-11-30): a teachers' app isn't relevant to trades owners.
     url: 'https://app.milolessons.com',
-    tradeTags: ['marketing', 'general'],
+    tradeTags: ['education'],
     status: 'live',
     kind: 'tool',
+    inFooter: false,
   },
   {
     slug: 'mia',

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 
 import { cn } from '@speedy/ui/cn';
 
+import { PinGate } from '@/components/pin-gate';
 import { loadShareJob, type SharePhoto } from '@/features/jobs/server/share';
 
 import { tool } from '../../../../tool.config';
@@ -15,7 +16,12 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const result = await loadShareJob((await params).slug);
-  const business = result.state === 'ok' ? result.job.businessName : null;
+  const business =
+    result.state === 'ok'
+      ? result.job.businessName
+      : result.state === 'pin'
+        ? result.businessName
+        : null;
   const title = business ? `${business}: before and after` : 'Before and after photos';
   return {
     title,
@@ -83,9 +89,13 @@ function ExpiredPage() {
 
 /** What the customer sees: who did the work, before and after side by side, the note, the date. */
 export default async function SharePage({ params }: Params) {
-  const result = await loadShareJob((await params).slug);
+  const slug = (await params).slug;
+  const result = await loadShareJob(slug);
   if (result.state === 'not_found') notFound();
   if (result.state === 'expired') return <ExpiredPage />;
+  if (result.state === 'pin') {
+    return <PinGate slug={slug} businessName={result.businessName ?? tool.name} />;
+  }
   const { job } = result;
   const business = job.businessName ?? tool.name;
 

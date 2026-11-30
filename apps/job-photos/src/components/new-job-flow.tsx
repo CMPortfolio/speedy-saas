@@ -119,6 +119,7 @@ export function NewJobFlow() {
       {step === 'done' && job && (
         <SendStep
           shareUrl={job.shareUrl}
+          sharePin={job.sharePin}
           businessName={business.name}
           before={saved('before')}
           after={saved('after')}

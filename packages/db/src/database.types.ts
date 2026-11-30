@@ -14,6 +14,9 @@ export type Database = {
           note: string | null;
           owner_id: string | null;
           review_url: string | null;
+          share_pin: string | null;
+          share_pin_failures: number;
+          share_pin_locked_until: string | null;
           share_slug: string;
           title: string | null;
           updated_at: string;
@@ -29,6 +32,9 @@ export type Database = {
           note?: string | null;
           owner_id?: string | null;
           review_url?: string | null;
+          share_pin?: string | null;
+          share_pin_failures?: number;
+          share_pin_locked_until?: string | null;
           share_slug: string;
           title?: string | null;
           updated_at?: string;
@@ -43,6 +49,9 @@ export type Database = {
           note?: string | null;
           owner_id?: string | null;
           review_url?: string | null;
+          share_pin?: string | null;
+          share_pin_failures?: number;
+          share_pin_locked_until?: string | null;
           share_slug?: string;
           title?: string | null;
           updated_at?: string;

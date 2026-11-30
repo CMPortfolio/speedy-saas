@@ -52,6 +52,8 @@ export interface CreatedJob {
   /** `${APP_URL}/j/<shareSlug>`: what the owner sends to the customer. */
   shareUrl: string;
   claimToken: string;
+  /** 4 digits the customer types to open the link. The owner texts it with the link. */
+  sharePin: string;
 }
 
 export interface PhotoSummary {

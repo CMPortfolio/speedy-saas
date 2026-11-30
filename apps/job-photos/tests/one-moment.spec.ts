@@ -48,6 +48,8 @@ test('a tech sends before and after photos and the customer sees both', async ({
   const shareUrl = await page.getByTestId('share-url').inputValue();
   const slug = new URL(shareUrl).pathname;
   expect(slug).toMatch(/^\/j\/[A-Za-z0-9_-]{16,}$/);
+  const pin = ((await page.getByTestId('share-pin').textContent()) ?? '').replace(/\D/g, '');
+  expect(pin).toMatch(/^\d{4}$/);
 
   // The customer: a brand new context, no cookies, no storage, no session.
   const { defaultBrowserType: _, ...phone } = devices['iPhone 13'];
@@ -55,6 +57,15 @@ test('a tech sends before and after photos and the customer sees both', async ({
   try {
     const view = await customer.newPage();
     await view.goto(new URL(slug, baseURL).toString());
+    // The PIN gate shows first: business name only, no photos, no note.
+    await expect(view.getByTestId('pin-gate')).toBeVisible();
+    await expect(view.getByRole('heading', { level: 1 })).toHaveText('Gulf Coast Plumbing');
+    await expect(view.getByText('New heater, tested and running.')).toHaveCount(0);
+    await view.getByLabel('PIN').fill(pin === '0000' ? '1111' : '0000');
+    await view.getByRole('button', { name: 'See the photos' }).click();
+    await expect(view.getByText('That PIN is not right.')).toBeVisible();
+    await view.getByLabel('PIN').fill(pin);
+    await view.getByRole('button', { name: 'See the photos' }).click();
     await expect(view.getByRole('heading', { level: 1 })).toHaveText('Gulf Coast Plumbing');
     await expect(view.getByText('Johnson water heater')).toBeVisible();
     await expect(view.getByText('New heater, tested and running.')).toBeVisible();
@@ -65,7 +76,11 @@ test('a tech sends before and after photos and the customer sees both', async ({
         .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
         .toBe(true);
     }
-    expect(await customer.cookies()).toEqual([]);
+    // The only cookie is the unlock for this one link.
+    const jar = await customer.cookies();
+    expect(jar.map((c) => c.name)).toEqual([`jp_pin_${slug.slice(3)}`]);
+    expect(jar[0]?.httpOnly).toBe(true);
+    expect(jar[0]?.value).not.toContain(pin);
   } finally {
     await customer.close();
   }

@@ -96,33 +96,31 @@ export const TOOLS: readonly Tool[] = [
     slug: 'job-photos',
     name: 'Job Photos',
     pitch: 'Before and after photos of the job, sent to the customer as one link.',
-    // No Railway service yet. Subdomain planned; confirm before setting status to live.
+    // Live since 2026-11-30 (Chris: "lets get everything live for users today").
     url: 'https://job-photos.naplesaiagency.com',
     tradeTags: ['home-services', 'hvac', 'plumbing', 'electrical', 'cleaning', 'lawn', 'pool'],
-    status: 'building',
+    status: 'live',
     kind: 'tool',
   },
   {
     slug: 'missed-call',
     name: 'Missed Call Text-Back',
-    pitch: 'Miss a call on a job and the caller gets a text back in seconds.',
-    // Railway service `missed-call` exists, with the custom domain attached and DNS (Cloudflare CNAME) in place.
-    // Still building: texting registration (A2P 10DLC) must be approved before owners see it. See
-    // apps/missed-call/LAUNCH.md. Confirm before setting status to live.
+    pitch: 'Missed a call on a job? Text the caller back from your phone in one tap.',
+    // Live since 2026-11-30. Texts go from the owner's own phone (Chris's decision), so no
+    // texting provider or A2P registration is needed.
     url: 'https://missed-call.naplesaiagency.com',
     tradeTags: ['home-services', 'plumbing', 'hvac', 'electrical', 'cleaning'],
-    status: 'building',
+    status: 'live',
     kind: 'tool',
   },
   {
     slug: 'rain-day',
     name: 'Rain Day',
-    pitch: 'Rained out? Pick the day and the new day; every customer gets their own text.',
-    // Railway project "speedy-saas" (26cb37f8-e9e1-4a3d-8681-180d53e2bb3a), service rain-day
-    // (88775d46-e2fc-4cc7-bd5c-d5d5fb478727), custom domain attached. Set live when the engineer says so.
+    pitch: 'Rained out? Pick the day and the new day, then text each customer from your phone.',
+    // Live since 2026-11-30. Texts go from the owner's own phone (Chris's decision).
     url: 'https://rain-day.naplesaiagency.com',
     tradeTags: ['lawn', 'pool', 'outdoor', 'home-services'],
-    status: 'building',
+    status: 'live',
     kind: 'tool',
   },
   // new-tool: entries are added above this line. Keep this comment.

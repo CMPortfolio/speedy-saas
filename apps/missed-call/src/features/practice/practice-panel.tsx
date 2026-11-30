@@ -40,7 +40,8 @@ function pickCall(view: PracticeView, selected: string | null) {
   const current = view.calls.find((c) => c.id === selected) ?? view.calls[0] ?? null;
   return {
     current,
-    forThisCall: view.messages.filter((m) => m.callId === current?.id),
+    // The forward to the owner's cell belongs on the owner's phone only, never in the caller's thread.
+    forThisCall: view.messages.filter((m) => m.callId === current?.id && m.direction !== 'forward'),
     toYourCell: view.messages.filter((m) => m.direction === 'forward'),
   };
 }

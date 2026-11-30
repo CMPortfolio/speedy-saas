@@ -11,10 +11,10 @@ export const tool = {
   /** Owner-facing landing headline: second person, plain, for the trade. */
   headline: 'Miss a call, still get the job.',
   /** Owner-facing landing lede: what happens for them. `scope` is for the README and DoD only. */
-  lede: "When you can't pick up, the caller gets a text from you within seconds asking what they need. Their reply lands in one list on your phone.",
+  lede: 'Missed a call on a job? Text the caller back from your own phone in one tap, with a message that asks what they need.',
   /** Shown in <title> and link previews. Plain, specific, for the trade, not about AI. */
   description:
-    'Miss a call on a job and the caller gets a text back in seconds. Their reply lands in one list.',
+    'Missed a call on a job? Text the caller back from your own phone in one tap, with your saved message.',
   /** Postgres schema for this tool's own tables. */
   schema: 'missed_call',
   /** Local dev port. Production uses $PORT from Railway. */

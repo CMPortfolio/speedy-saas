@@ -22,11 +22,11 @@ const STEPS = [
   },
   {
     title: 'Pick the day that is off',
-    body: "Tap Rain day, pick the day the weather killed and the day you're moving to. Everyone whose usual day matches is already ticked.",
+    body: "Tap Rain day, pick the day the weather killed and the day you're moving to. Everyone whose usual day matches is already on the list.",
   },
   {
-    title: 'Tap send',
-    body: 'Each customer gets their own text with their own name, like "Hi Maria, the weather is wiping out our day, so we\'re moving your service to Wednesday." No group thread.',
+    title: 'Text them from your phone',
+    body: 'Tap each name and Messages opens with their own text ready, like "Hi Maria, the weather is wiping out our day, so we\'re moving your service to Wednesday." Tap send. No group thread.',
   },
 ];
 
@@ -65,7 +65,7 @@ export default function LandingPage() {
         </h2>
         <p className="text-muted">
           A storm parks over the route at 2 PM. You have fourteen customers on the books and no time
-          to text them one by one. Rain Day does it in one tap.
+          to write fourteen texts. Rain Day writes each one for you, so it is one tap per customer.
         </p>
         <ul aria-label="Trades" className="flex flex-wrap gap-2">
           {TRADES.map((trade) => (
@@ -91,9 +91,9 @@ export default function LandingPage() {
           After you send
         </h2>
         <ul className="list-disc space-y-2 pl-5 text-muted">
-          <li>You see who got their text, who it reached, and who was skipped.</li>
-          <li>When a customer answers, it is texted to your cell with their name.</li>
-          <li>Anyone who replies STOP is never texted again.</li>
+          <li>Every text comes from your own number, so customers know it is you.</li>
+          <li>Replies come straight to your phone, like any other text.</li>
+          <li>You see who you have texted and who is left.</li>
           <li>Works with US cell numbers.</li>
         </ul>
       </section>

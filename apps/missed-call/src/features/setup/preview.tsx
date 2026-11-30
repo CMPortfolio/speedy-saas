@@ -1,5 +1,4 @@
 import { countSegments, MAX_COMFORTABLE_SEGMENTS } from '@speedy/sms/segments';
-import { withOptOutFooter } from '@speedy/sms/keywords';
 
 import { formatClock, type OpenHours } from './hours';
 
@@ -50,9 +49,8 @@ function Bubble({ label, text }: { label: string; text: string }) {
   );
 }
 
-/** What a caller will read, including the business name and STOP line the first text carries. */
-export function Preview({ businessName, template, afterHoursTemplate, hours }: PreviewProps) {
-  const name = businessName.trim() || 'Your business';
+/** What a caller will read. It goes from the owner's own phone, exactly as written. */
+export function Preview({ template, afterHoursTemplate, hours }: PreviewProps) {
   return (
     <section
       aria-label="What callers get"
@@ -65,13 +63,13 @@ export function Preview({ businessName, template, afterHoursTemplate, hours }: P
             ? `During your hours (${formatClock(hours.opens)} to ${formatClock(hours.closes)})`
             : 'Every missed call'
         }
-        text={template.trim() ? withOptOutFooter(template.trim(), name) : ''}
+        text={template.trim()}
       />
       {hours && afterHoursTemplate.trim() && (
-        <Bubble label="After hours" text={withOptOutFooter(afterHoursTemplate.trim(), name)} />
+        <Bubble label="After hours" text={afterHoursTemplate.trim()} />
       )}
       <p className="text-sm text-muted">
-        The first text a number gets always ends with your business name and how to stop texts.
+        It goes from your own phone, so replies come straight to you.
       </p>
     </section>
   );

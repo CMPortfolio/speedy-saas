@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { Button } from '@speedy/ui/button';
+import { smsHref } from '@speedy/lib/sms-link';
+import { Button, buttonClasses } from '@speedy/ui/button';
 
 export interface SendStepProps {
   shareUrl: string;
@@ -28,9 +29,18 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
+/** The text that goes with the link, from the owner's own phone. */
+export function linkMessage(businessName: string, shareUrl: string): string {
+  const who = businessName.trim();
+  return who
+    ? `Hi, it's ${who}. Here are the before and after photos of your job: ${shareUrl}`
+    : `Here are the before and after photos of your job: ${shareUrl}`;
+}
+
 /**
- * The last step: hand the link to the customer. The phone's share sheet when the browser has
- * one (iOS Safari, Android Chrome), otherwise a Copy link button with a visible "Copied" state.
+ * The last step: hand the link to the customer. "Text the link" opens the phone's own Messages
+ * app with the link filled in, so it comes from the owner's number. The share sheet (when the
+ * browser has one) and Copy link stay as other ways to send it.
  */
 export function SendStep({ shareUrl, businessName, before, after, onAnother }: SendStepProps) {
   const [copy, setCopy] = useState<CopyState>('idle');
@@ -68,16 +78,33 @@ export function SendStep({ shareUrl, businessName, before, after, onAnother }: S
           className="min-h-tap w-full rounded-brand border border-border bg-surface px-3 text-base text-ink"
         />
       </label>
+      <a
+        href={smsHref(linkMessage(businessName, shareUrl))}
+        className={buttonClasses({ size: 'lg', fullWidth: true })}
+        data-testid="text-link"
+      >
+        Text the link to the customer
+      </a>
+      <p className="text-sm text-muted">
+        Opens Messages on your phone with the link ready. Pick the customer and tap send.
+      </p>
       {shareSupported ? (
-        <Button type="button" size="lg" fullWidth onClick={() => void share()} data-testid="send">
-          Send the link
+        <Button
+          type="button"
+          size="lg"
+          fullWidth
+          variant="secondary"
+          onClick={() => void share()}
+          data-testid="send"
+        >
+          Other ways to send
         </Button>
       ) : null}
       <Button
         type="button"
         size="lg"
         fullWidth
-        variant={shareSupported ? 'secondary' : 'primary'}
+        variant="secondary"
         onClick={() => void handleCopy()}
         data-testid="copy-link"
         aria-live="polite"

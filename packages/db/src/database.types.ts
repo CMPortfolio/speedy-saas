@@ -527,6 +527,34 @@ export type Database = {
   };
   public: {
     Tables: {
+      email_leads: {
+        Row: {
+          created_at: string;
+          email: string;
+          id: string;
+          source: string;
+          tool_slug: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          email: string;
+          id?: string;
+          source?: string;
+          tool_slug: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          email?: string;
+          id?: string;
+          source?: string;
+          tool_slug?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       feedback: {
         Row: {
           created_at: string;
@@ -1215,7 +1243,10 @@ export type Database = {
           p_template: string;
           p_to_date: string;
         };
-        Returns: { created: boolean; reschedule_id: string }[];
+        Returns: {
+          created: boolean;
+          reschedule_id: string;
+        }[];
       };
       create_reschedule: {
         Args: {

@@ -59,3 +59,7 @@ $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 grant execute on function auth.role() to anon, authenticated, service_role;
+
+-- Hosted Supabase grants anon and authenticated everything on new tables in public by default.
+-- Mirror that here so a migration that forgets to revoke those grants fails its RLS tests.
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;

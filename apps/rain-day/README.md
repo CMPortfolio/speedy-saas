@@ -5,7 +5,14 @@ When weather wipes out a day, the owner picks the day, picks the new day, and ev
 Speedy SaaS tool `rain-day`. Lives at `https://rain-day.naplesaiagency.com`. Tickets: [R1 scaffold](https://app.clickup.com/t/1dfc7p9xnj1), [R2 settings and customers](https://app.clickup.com/t/1dfc7p9xnj2), [R3 send flow](https://app.clickup.com/t/1dfc7p9xnj3), [R4 replies](https://app.clickup.com/t/1dfc7p9xnj4), [R5 landing page and end-to-end](https://app.clickup.com/t/1dfc7p9xnj5), [R6 deploy config and launch checklist](https://app.clickup.com/t/1dfc7p9xnj6). Taking it live: see [LAUNCH.md](./LAUNCH.md).
 
 The moment: 2 PM, a storm parks over the route, 14 Tuesday customers get their own text in one
-tap. Sign-in is required because the tool keeps customer phone numbers.
+tap. No account needed to try it: Start goes straight to `/rain-day`, where a signed-out owner
+types or pastes customers into a list kept on the phone only (localStorage, "saved on this phone
+only") and texts each one with the same send list. Customer names and numbers reach our servers
+only after sign-in, because the repo rule says a tool that stores phone numbers needs sign-in.
+After the first customer is texted the email prompt asks for a marketing email (`POST
+/api/leads`, `public.email_leads`). Signing in later: `/customers/import` offers the phone's list
+to check and import. Saved customers, settings, history, replies and practice stay behind
+sign-in.
 
 ## Run it
 
@@ -26,7 +33,7 @@ otherwise. Start a database with `pnpm --filter @speedy/db db:start && pnpm --fi
 
 ## What's here (R1–R2)
 
-- `/` landing; Start goes to `/sign-in?next=/customers`.
+- `/` landing; Start goes to `/rain-day` (no account). "Your saved customers" goes to `/customers`.
 - `/settings` business name and owner cell, stored on `public.profiles` (`business_name`, `phone`
   as E.164) through `updateProfile` from `@speedy/db/core`.
 - `/customers` the list (`CustomerList` from `@speedy/ui/customer-list`), add, edit, remove.

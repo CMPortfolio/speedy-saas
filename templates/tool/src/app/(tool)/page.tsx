@@ -4,7 +4,7 @@ import { buttonClasses } from '@speedy/ui/button';
 import { PageHeader } from '@speedy/ui/page-header';
 import { Steps } from '@speedy/ui/steps';
 
-import { tool } from '../../tool.config';
+import { tool } from '../../../tool.config';
 
 /**
  * Landing page. Plain copy for the trade: the moment, what happens, what it costs them now.

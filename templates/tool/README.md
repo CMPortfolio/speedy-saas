@@ -17,7 +17,8 @@ pnpm test:e2e --filter @speedy/__SLUG__                   # builds, starts, runs
 ## Layout
 
 ```
-src/app/        routes: landing (/), sign-in, auth/callback, opengraph-image
+src/app/        routes: (tool)/ owner screens with the other-tools panel (landing /),
+                sign-in, not-found, auth/callback, opengraph-image
 src/components/ presentational pieces for this tool only (shared ones go in @speedy/ui)
 src/features/   one folder per user-facing flow: server actions, queries, UI
 src/lib/        helpers that are specific to this tool
@@ -52,7 +53,7 @@ the env vars.
 ## Definition of Done (from CLAUDE.md)
 
 - [ ] Registry entry in `packages/registry` (status `live` only when the engineer says so)
-- [ ] `<NaplesFooter />` in the root layout
+- [ ] `<NaplesFooter />` on every screen, through `src/components/tool-shell.tsx`
 - [ ] Landing page with title, description and Open Graph image
 - [ ] This README opens with the scope line
 - [ ] `.env.example` complete

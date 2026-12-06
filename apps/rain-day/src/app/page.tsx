@@ -31,8 +31,9 @@ const STEPS = [
 ];
 
 /**
- * Landing page. The moment, what happens, and the one button. Sign-in comes first because the
- * tool keeps customer phone numbers.
+ * Landing page. The moment, what happens, and the one button: straight into a rain day with no
+ * account. Signed out, the customer list stays on the owner's phone; signing in keeps it on our
+ * servers, which is why saved customers sit behind sign-in.
  */
 export default function LandingPage() {
   return (
@@ -45,18 +46,25 @@ export default function LandingPage() {
           description={tool.lede}
           actions={
             <Link
-              href="/sign-in?next=/customers"
+              href="/rain-day"
               data-testid="start"
               className={buttonClasses({ size: 'lg', fullWidth: true })}
             >
-              Start
+              Start, no account needed
             </Link>
           }
         />
-        <p className="text-sm text-muted">
-          Works on your phone, no app to install. Sign in with your email so your customer list is
-          there next time.
+        <p className="text-sm text-muted" data-testid="no-account">
+          Works on your phone, no app to install, no account needed. Your customer list stays on
+          your phone until you choose to sign in.
         </p>
+        <Link
+          href="/customers"
+          data-testid="saved-customers"
+          className="inline-flex min-h-tap items-center text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover"
+        >
+          Already signed in? Your saved customers
+        </Link>
       </section>
 
       <section aria-labelledby="who" className="space-y-3">

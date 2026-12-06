@@ -3,9 +3,10 @@ import { expect, test } from '@playwright/test';
 import { tool } from '../tool.config';
 
 /**
- * Smoke tests on a phone viewport: the landing page loads with its metadata, Start button and
- * the Naples AI footer; the customer and settings pages send a signed-out owner to sign in and
- * bring them back afterwards. The one-moment flow is in rain-day.spec.ts.
+ * Smoke tests on a phone viewport: the landing page loads with its metadata, Start button (straight
+ * into a rain day, no account) and the Naples AI footer; the saved-customer, settings and history
+ * pages send a signed-out owner to sign in and bring them back afterwards. The one-moment flows
+ * are in rain-day.spec.ts (signed in) and one-moment-signed-out.spec.ts.
  */
 test('landing page loads with metadata, start button and footer', async ({ page }) => {
   await page.goto('/');
@@ -20,7 +21,9 @@ test('landing page loads with metadata, start button and footer', async ({ page 
   );
   const start = page.getByTestId('start');
   await expect(start).toBeVisible();
-  await expect(start).toHaveAttribute('href', '/sign-in?next=/customers');
+  await expect(start).toHaveAttribute('href', '/rain-day');
+  await expect(page.getByTestId('no-account')).toContainText('no account needed');
+  await expect(page.getByTestId('saved-customers')).toHaveAttribute('href', '/customers');
   const box = await start.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   await expect(page.getByRole('contentinfo')).toContainText('Naples AI');
@@ -43,7 +46,7 @@ test('open graph image renders', async ({ request }) => {
   expect(res.headers()['content-type']).toContain('image/png');
 });
 
-for (const path of ['/customers', '/customers/import', '/settings']) {
+for (const path of ['/customers', '/customers/import', '/settings', '/rain-day/history']) {
   test(`${path} needs sign-in and comes back afterwards`, async ({ page }) => {
     await page.goto(path);
     await expect(page).toHaveURL(new RegExp(`/sign-in\\?next=${encodeURIComponent(path)}$`));

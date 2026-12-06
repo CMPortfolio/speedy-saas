@@ -51,6 +51,7 @@ describe('toCents', () => {
     expect(toCents('12,345,678.90')).toBe(1_234_567_890);
     expect(toCents('12,50')).toBeNaN();
     expect(toCents('1,2,3')).toBeNaN();
+    expect(toCents('0,500')).toBeNaN();
   });
 
   it('accepts a trailing decimal point from a phone keypad', () => {
@@ -154,6 +155,13 @@ describe('parseJobForm', () => {
         plannedPriceCents: undefined,
       },
     });
+  });
+
+  it('says to use a point for cents when a comma is used that way', () => {
+    const result = parseJobForm({ ...JOB_FORM, materials: '12,50' });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.materials).toBe('Use a point for cents, like 12.50.');
   });
 
   it('refuses a comma used as a decimal point in hours', () => {

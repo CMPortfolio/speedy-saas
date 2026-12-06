@@ -94,6 +94,37 @@ test('a missing number is pointed out next to its field', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your costs');
 });
 
+test('saved costs that no longer pass the checks open on the costs step, marked', async ({
+  page,
+}) => {
+  // 0.5 billable hours a week was allowed by an earlier version; the minimum is now 1.
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'quote-check.costs.v1',
+      JSON.stringify({
+        truckFuel: '600',
+        insurance: '350',
+        equipment: '300',
+        phoneSoftware: '120',
+        other: '130',
+        payPerHour: '25',
+        hoursPerWeek: '0.5',
+        crewSize: '2',
+        marginPercent: '30',
+        trade: 'lawn',
+      }),
+    );
+  });
+
+  await page.goto('/check');
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your costs');
+  await expect(page.getByText('One of your saved costs needs a fix')).toBeVisible();
+  const hours = page.getByLabel('Billable hours per week');
+  await expect(hours).toHaveAttribute('aria-invalid', 'true');
+  await expect(hours).toBeFocused();
+});
+
 test('job numbers survive a trip to change the costs', async ({ page }) => {
   await page.goto('/check');
   await fillCosts(page);
@@ -103,9 +134,12 @@ test('job numbers survive a trip to change the costs', async ({ page }) => {
   await page.getByRole('button', { name: 'Change your costs' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your costs');
   await expect(page.getByLabel('Pay per crew hour')).toHaveValue('25');
+  await page.getByLabel('Usual crew size').fill('3');
   await page.getByRole('button', { name: 'Save and price a job' }).click();
 
   await expect(page.getByLabel('Hours on site')).toHaveValue('4');
+  // The crew size was never touched on the job, so it follows the new usual crew.
+  await expect(page.getByLabel('Crew size on this job')).toHaveValue('3');
 });
 
 test('the tool fits a 320px-wide phone with no sideways scroll', async ({ page }) => {

@@ -1,8 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 
+import { Alert } from '@speedy/ui/alert';
 import { Button } from '@speedy/ui/button';
 import { Input } from '@speedy/ui/input';
 
@@ -41,6 +42,12 @@ export function CostsStep({ initial, initialErrors = {}, onSave }: CostsStepProp
   const [errors, setErrors] = useState<FieldErrors<CostsForm>>(initialErrors);
   const formRef = useRef<HTMLFormElement>(null);
   const copy = TRADE_COPY[form.trade];
+  const hasInitialErrors = Object.keys(initialErrors).length > 0;
+
+  // Opening with problems in saved costs: take the owner straight to the first one.
+  useEffect(() => {
+    if (hasInitialErrors) focusFirstInvalid(formRef.current);
+  }, [hasInitialErrors]);
 
   const handleChange = (key: TextField) => (event: ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [key]: event.target.value });
@@ -49,12 +56,18 @@ export function CostsStep({ initial, initialErrors = {}, onSave }: CostsStepProp
     event.preventDefault();
     const parsed = parseCostsForm(form);
     setErrors(parsed.ok ? {} : parsed.error);
-    if (parsed.ok) return onSave(form);
-    focusFirstInvalid(formRef.current);
+    if (!parsed.ok) {
+      focusFirstInvalid(formRef.current);
+      return;
+    }
+    onSave(form);
   };
 
   return (
     <form ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-6">
+      {hasInitialErrors ? (
+        <Alert tone="error">One of your saved costs needs a fix. It is marked below.</Alert>
+      ) : null}
       <p className="text-sm text-muted">
         Saved on this phone only. Nothing you type here is sent anywhere. Rough numbers are fine.
       </p>

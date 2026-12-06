@@ -37,8 +37,11 @@ export function JobStep({ trade, form, onFormChange, onCheck, onEditCosts }: Job
     event.preventDefault();
     const parsed = parseJobForm(form);
     setErrors(parsed.ok ? {} : parsed.error);
-    if (parsed.ok) return onCheck(parsed.value);
-    focusFirstInvalid(formRef.current);
+    if (!parsed.ok) {
+      focusFirstInvalid(formRef.current);
+      return;
+    }
+    onCheck(parsed.value);
   };
 
   return (

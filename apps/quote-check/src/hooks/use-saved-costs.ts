@@ -1,52 +1,32 @@
 'use client';
 
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 
 import type { CostsForm } from '@/features/quote-check/parse-form';
-import {
-  SAVED_COSTS_KEY,
-  readSavedCosts,
-  writeSavedCosts,
-} from '@/features/quote-check/saved-costs';
+import { readSavedCosts } from '@/features/quote-check/saved-costs';
+import { createSavedCostsStore } from '@/features/quote-check/saved-costs-store';
 
-// localStorage as an external store. Same-tab saves notify through `listeners`, other tabs
-// through the "storage" event. Only if the save itself fails (private mode, full storage) do the
-// costs live in `fallbackRaw` for the life of the page, so the check still works.
-const listeners = new Set<() => void>();
-let fallbackRaw: string | null = null;
+const store = createSavedCostsStore(localStore);
 
 /**
  * The owner's costs form saved on this phone. Returns the form (null when none is saved), a
  * save function, and whether storage has been read yet (false during the server render).
  */
 export function useSavedCosts(): [CostsForm | null, (form: CostsForm) => void, boolean] {
-  const raw = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const raw = useSyncExternalStore(subscribe, store.getSnapshot, getServerSnapshot);
   const saved = useMemo(() => (raw ? readSavedCosts({ getItem: () => raw }) : null), [raw]);
 
-  const save = useCallback((form: CostsForm) => {
-    const isStored = writeSavedCosts(localStore(), form);
-    fallbackRaw = isStored ? null : JSON.stringify(form);
-    for (const listener of listeners) listener();
-  }, []);
-
-  return [saved, save, raw !== undefined];
+  return [saved, store.save, raw !== undefined];
 }
 
+// Same-tab saves come through the store; other tabs through the window "storage" event.
 function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
+  const unsubscribe = store.subscribe(listener);
   window.addEventListener('storage', listener);
   return () => {
-    listeners.delete(listener);
+    unsubscribe();
     window.removeEventListener('storage', listener);
   };
-}
-
-function getSnapshot(): string | null {
-  try {
-    return fallbackRaw ?? localStore()?.getItem(SAVED_COSTS_KEY) ?? null;
-  } catch {
-    return fallbackRaw;
-  }
 }
 
 // Unknown on the server and the first client render: undefined means "not read yet".

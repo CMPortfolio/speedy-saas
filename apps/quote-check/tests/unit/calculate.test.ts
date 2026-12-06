@@ -197,7 +197,14 @@ describe('calculateQuote input guards', () => {
       },
     );
 
-    for (const cents of [result.breakEvenCents, result.targetPriceCents]) {
+    // The schema limits keep prices far inside safe integers, so the backstop in calculateQuote
+    // can't be reached through valid inputs; this pins that the limits stay that tight.
+    const prices = [
+      result.breakEvenCents,
+      result.targetPriceCents,
+      result.breakEvenWithMoreOverheadCents,
+    ];
+    for (const cents of prices) {
       expect(Number.isSafeInteger(cents)).toBe(true);
     }
   });

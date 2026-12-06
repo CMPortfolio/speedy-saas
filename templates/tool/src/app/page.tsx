@@ -24,7 +24,7 @@ export default function LandingPage() {
             data-testid="start"
             className={buttonClasses({ size: 'lg', fullWidth: true })}
           >
-            Start
+            Start, no account needed
           </Link>
         }
       />
@@ -32,7 +32,7 @@ export default function LandingPage() {
         items={[
           { body: 'Works on your phone, no app to install.' },
           { body: 'Under 3 minutes from opening it to done.' },
-          { body: 'Sign in only if you want to come back to your work.' },
+          { body: 'No account needed. Sign in only if you want your work on every phone.' },
         ]}
       />
     </div>

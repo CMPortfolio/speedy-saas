@@ -17,6 +17,14 @@ const PANEL = 'Is this a problem you face?';
 const others = selectSpeedyTools(TOOLS, tool.slug);
 const site = websiteEntry(TOOLS);
 
+/** One page frame: a single header, main and footer (no shell nested inside another). */
+async function expectOneFrame(page: Page) {
+  await expect(page.getByRole('banner')).toHaveCount(1);
+  await expect(page.getByRole('main')).toHaveCount(1);
+  await expect(page.getByRole('contentinfo')).toHaveCount(1);
+  await expect(page.locator('#main')).toHaveCount(1);
+}
+
 async function expectPanel(page: Page) {
   const panel = page.getByRole('complementary', { name: PANEL });
   if (others.length === 0) {
@@ -47,7 +55,7 @@ test('no panel on sign-in or a 404', async ({ page }) => {
 
   const missing = await page.goto('/no-such-page');
   expect(missing?.status()).toBe(404);
-  await expect(page.getByRole('main')).toBeVisible();
+  await expectOneFrame(page);
   await expect(page.getByRole('contentinfo')).toContainText('Naples AI');
   await expect(page.getByRole('complementary', { name: PANEL })).toHaveCount(0);
 });
@@ -73,6 +81,22 @@ test.describe('signed in', () => {
   test('panel shows below the customers screen', async ({ page, request }) => {
     await signedIn(page, request);
     await expectPanel(page);
+  });
+
+  test('a rain day or customer that does not exist is a 404 with one page frame', async ({
+    page,
+    request,
+  }) => {
+    await signedIn(page, request);
+    for (const path of [
+      `/rain-day/${crypto.randomUUID()}`,
+      `/customers/${crypto.randomUUID()}/edit`,
+    ]) {
+      const res = await page.goto(path);
+      expect(res?.status(), path).toBe(404);
+      await expect(page.getByRole('heading', { name: 'This page is not here' })).toBeVisible();
+      await expectOneFrame(page);
+    }
   });
 
   test.describe('wide screen', () => {

@@ -22,7 +22,10 @@
     "./naples-mark": "./src/naples-mark.tsx",
     "./og": "./src/og.tsx",
     "./steps": "./src/steps.tsx",
-    "./text-from-phone": "./src/text-from-phone.tsx"
+    "./text-from-phone": "./src/text-from-phone.tsx",
+    "./email-prompt": "./src/email-prompt.tsx",
+    "./lead-prompt": "./src/lead-prompt.ts",
+    "./lead-events": "./src/lead-events.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -33,7 +36,8 @@
     "@speedy/registry": "workspace:*",
     "clsx": "catalog:",
     "tailwind-merge": "catalog:",
-    "@speedy/lib": "workspace:*"
+    "@speedy/lib": "workspace:*",
+    "zod": "catalog:"
   },
   "peerDependencies": {
     "react": "catalog:",

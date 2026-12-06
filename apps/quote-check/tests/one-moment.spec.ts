@@ -123,6 +123,11 @@ test('saved costs that no longer pass the checks open on the costs step, marked'
   const hours = page.getByLabel('Billable hours per week');
   await expect(hours).toHaveAttribute('aria-invalid', 'true');
   await expect(hours).toBeFocused();
+
+  // Fixing the field clears its mark and the alert before Save is pressed.
+  await hours.fill('40');
+  await expect(hours).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByText('One of your saved costs needs a fix')).toHaveCount(0);
 });
 
 test('job numbers survive a trip to change the costs', async ({ page }) => {

@@ -43,14 +43,19 @@ export function CostsStep({ initial, initialErrors = {}, onSave }: CostsStepProp
   const formRef = useRef<HTMLFormElement>(null);
   const copy = TRADE_COPY[form.trade];
   const hasInitialErrors = Object.keys(initialErrors).length > 0;
+  // The saved-costs alert lasts only while a marked field is still unfixed.
+  const showSavedAlert = hasInitialErrors && Object.keys(errors).length > 0;
 
   // Opening with problems in saved costs: take the owner straight to the first one.
   useEffect(() => {
     if (hasInitialErrors) focusFirstInvalid(formRef.current);
   }, [hasInitialErrors]);
 
-  const handleChange = (key: TextField) => (event: ChangeEvent<HTMLInputElement>) =>
+  const handleChange = (key: TextField) => (event: ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [key]: event.target.value });
+    // Editing a field clears its mark; Save checks everything again.
+    if (errors[key] !== undefined) setErrors(withoutKey(errors, key));
+  };
   const handleTrade = (trade: Trade) => setForm({ ...form, trade });
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -65,7 +70,7 @@ export function CostsStep({ initial, initialErrors = {}, onSave }: CostsStepProp
 
   return (
     <form ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-6">
-      {hasInitialErrors ? (
+      {showSavedAlert ? (
         <Alert tone="error">One of your saved costs needs a fix. It is marked below.</Alert>
       ) : null}
       <p className="text-sm text-muted">
@@ -130,4 +135,9 @@ export function CostsStep({ initial, initialErrors = {}, onSave }: CostsStepProp
       </Button>
     </form>
   );
+}
+
+function withoutKey(errors: FieldErrors<CostsForm>, key: TextField): FieldErrors<CostsForm> {
+  const { [key]: _removed, ...rest } = errors;
+  return rest;
 }

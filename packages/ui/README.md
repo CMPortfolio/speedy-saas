@@ -20,6 +20,9 @@ house preset in `@speedy/config/tailwind`.
 | `@speedy/ui/customer-list`       | `CustomerList<T>`: phone-width cards with name/phone/day/note, Edit and Delete, empty state               |
 | `@speedy/ui/csv-import`          | `CsvImport`: paste box + CSV file input, preview of imported and skipped rows, one Import button (client) |
 | `@speedy/ui/csv`                 | Pure parsing: `parseDelimited`, `detectColumns`, `mapRows`, `previewImport`. No React                     |
+| `@speedy/ui/email-prompt`        | `EmailPrompt`: marketing email ask after the first core action, signed-out owners only (client)           |
+| `@speedy/ui/lead-prompt`         | `markCoreActionDone(slug)` and the pure rules for when the prompt shows (device only)                     |
+| `@speedy/ui/lead-events`         | `trackLeadCaptured`: the one analytics seam for a captured lead (no-op until PostHog)                     |
 
 No barrel file. Import each component from its own path (CLAUDE.md rule 4). Everything except
 `Input`, `Modal` and `CsvImport` is a server component; those three use hooks and carry
@@ -31,6 +34,12 @@ from a client component.
 null, `existingPhones` is the set already in the list) and formatters for the preview. Skip
 reasons are plain copy: "Bad phone number", "Same number appears above", "Already in your list",
 "No service day", "Unknown day", "No name".
+
+`EmailPrompt` (client) shows only after the tool calls `markCoreActionDone(tool.slug)`, can be
+dismissed (kept in localStorage; it asks again at most once, after a later use at least three days
+on) and never blocks the tool. It posts `{ email, source, company }` to the tool's `/api/leads`
+(`company` is the honeypot) and, once saved, offers "Save my work to an account" as a separate
+sign-in link. It never creates an account.
 
 ## Using it in an app
 

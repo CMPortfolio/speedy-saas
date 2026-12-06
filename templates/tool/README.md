@@ -27,6 +27,18 @@ tests/          Playwright one-moment test(s); tests/unit for Vitest
 tool.config.ts  slug, name, scope line, schema, dev port, URL
 ```
 
+## No account first, then an email
+
+Start on the landing page goes straight to the core action (`/start`) with no account. Signed
+out, keep the owner's working data on their phone (localStorage) and say "saved on this phone
+only"; never send customers' names or numbers to the server without sign-in (repo rule). Screens
+that need the server, like history across phones, stay behind sign-in in `src/proxy.ts`.
+
+After the owner finishes the core action once, call `markCoreActionDone(tool.slug)`
+(`@speedy/ui/lead-prompt`). `<EmailPrompt />` (`@speedy/ui/email-prompt`, signed-out owners only)
+then asks for a marketing email; `POST /api/leads` stores it in `public.email_leads` with the
+service-role client. Leaving an email never creates an account.
+
 ## Database
 
 This tool's tables live in the Postgres schema `__SCHEMA__` in the shared Supabase project.

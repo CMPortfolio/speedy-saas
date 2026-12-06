@@ -26,6 +26,13 @@ tests/          Playwright one-moment test(s); tests/unit for Vitest
 tool.config.ts  slug, name, scope line, schema, dev port, URL
 ```
 
+## Email prompt
+
+Signed out, once the link is texted, shared or copied, the send step shows the email prompt
+(`@speedy/ui/email-prompt`): "Want us to tell you when we build the next free tool?". `POST
+/api/leads` stores email, tool and time in `public.email_leads`. It never creates an account;
+"Save my work to an account" is the usual sign-in. Signed-in owners never see it.
+
 ## Saving jobs (sign-in)
 
 Nothing needs an account until the owner wants to keep jobs. "Save my jobs" starts magic-link

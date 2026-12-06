@@ -32,6 +32,10 @@ export interface RainDayFormProps {
   day: number;
   customers: FormCustomer[];
   initialTemplate: string;
+  /** Where "Check your customers" goes when nobody is on the day. Default: /customers. */
+  customersHref?: string;
+  /** Called after the owner opens Messages (or copies the text) for a customer. */
+  onTexted?: () => void;
 }
 
 const SKIP_NOTES: Record<SkipReason, string> = {
@@ -96,6 +100,8 @@ export function RainDayForm({
   day,
   customers,
   initialTemplate,
+  customersHref = '/customers',
+  onTexted,
 }: RainDayFormProps) {
   const router = useRouter();
   const [navigating, startNavigation] = useTransition();
@@ -116,6 +122,10 @@ export function RainDayForm({
 
   const message = (c: FormCustomer) => renderMessage(template, { name: c.name, newDay });
   const first = (c: FormCustomer) => firstName(c.name) || c.name;
+  const handleTexted = (id: string) => {
+    markTexted(id);
+    onTexted?.();
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -135,7 +145,7 @@ export function RainDayForm({
         <EmptyState
           title={`Nobody is on ${weekdayName(day)}`}
           description="Customers show up here when their usual day matches the day that's off."
-          action={<ButtonLink href="/customers">Check your customers</ButtonLink>}
+          action={<ButtonLink href={customersHref}>Check your customers</ButtonLink>}
         />
       ) : (
         <>
@@ -154,7 +164,7 @@ export function RainDayForm({
                   body={message(next)}
                   to={next.phone}
                   label={`Text ${first(next)}`}
-                  onUse={() => markTexted(next.id)}
+                  onUse={() => handleTexted(next.id)}
                   fullWidth
                 />
               </div>
@@ -194,7 +204,7 @@ export function RainDayForm({
                           to={c.phone}
                           label={texted.has(c.id) ? `Text ${first(c)} again` : `Text ${first(c)}`}
                           variant="secondary"
-                          onUse={() => markTexted(c.id)}
+                          onUse={() => handleTexted(c.id)}
                         />
                       ) : null}
                     </>

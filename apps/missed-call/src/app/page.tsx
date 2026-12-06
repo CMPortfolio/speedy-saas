@@ -7,8 +7,8 @@ import { Steps } from '@speedy/ui/steps';
 import { tool } from '../../tool.config';
 
 /**
- * Landing page. Plain copy for the trade: the moment, what happens, and why this tool asks for a
- * sign-in up front (it stores the business number and the owner's cell).
+ * Landing page. Plain copy for the trade: the moment, what happens, and one tap into the
+ * text-back screen. No account needed: signed out, everything stays on the owner's phone.
  */
 export default function LandingPage() {
   return (
@@ -20,17 +20,17 @@ export default function LandingPage() {
         description={tool.lede}
         actions={
           <Link
-            href="/sign-in?next=/setup"
+            href="/setup"
             data-testid="start"
             className={buttonClasses({ size: 'lg', fullWidth: true })}
           >
-            Start
+            Start, no account needed
           </Link>
         }
       />
-      <p className="text-muted" data-testid="why-sign-in">
-        You sign in first so your text is saved for next time. Every text goes from your own phone,
-        so callers see your number and their replies come straight to you.
+      <p className="text-muted" data-testid="no-account">
+        No account needed. Your text and the numbers you text back stay on your phone. Every text
+        goes from your own phone, so callers see your number and their replies come straight to you.
       </p>
       <section aria-labelledby="how" className="space-y-4">
         <h2 id="how" className="text-3xl text-ink">

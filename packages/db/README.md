@@ -15,6 +15,8 @@ Migrations, generated types and helpers for the one Supabase project every Speed
 
 `profiles`, `organizations`, `memberships`, `tool_usage`, `feedback`. Every table has `id`, `created_at`, `updated_at` (timestamptz), RLS on, and one policy per operation. A trigger creates a `profiles` row for every new auth user. Changing a core table needs the engineer's approval in the plan (CLAUDE.md rule 6).
 
+`email_leads` (CU-1dfc7p9y9j6, pending approval) holds marketing emails left in a tool after first use: `email`, `tool_slug`, `source`, timestamps, unique on `lower(email)` + `tool_slug`. It is server-only: RLS on with a closed policy per operation, every anon/authenticated grant revoked, writes only through `saveEmailLead` (`@speedy/db/leads`) with the service-role client from each tool's `POST /api/leads`. It is not an account table. `tests/supabase-shim.sql` mirrors hosted Supabase's default grants on new `public` tables, so a migration that forgets to revoke them fails its RLS test.
+
 ## Running the database locally
 
 Three options, all on the same ports and keys as `supabase start`:

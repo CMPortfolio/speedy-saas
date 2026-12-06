@@ -27,6 +27,7 @@ interface TextFieldProps {
   error: string | undefined;
   type?: 'text' | 'tel';
   autoComplete?: string;
+  maxLength?: number;
 }
 
 /** A labeled one-line field whose error is linked to it and marks it invalid. */

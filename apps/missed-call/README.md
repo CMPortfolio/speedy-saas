@@ -13,6 +13,17 @@ pnpm turbo run typecheck lint test --filter @speedy/missed-call...
 pnpm test:e2e --filter @speedy/missed-call                   # builds, starts, runs Playwright on a phone viewport
 ```
 
+## No account needed
+
+Start goes straight to `/setup`. Signed out, the owner types a business name, checks the text,
+pastes the number they missed and taps once: Messages opens with the text ready. The name, the
+text and the numbers texted back stay in this phone's localStorage ("saved on this phone only");
+nothing about the owner or the caller is sent to us. After the first text-back the email prompt
+(`@speedy/ui/email-prompt`) asks for a marketing email, stored by `POST /api/leads` in
+`public.email_leads`. Signing in later does not move the phone's text to the account: the owner
+saves it once in the setup form; the "Texted back from this phone" list keeps showing. `/calls`
+(the call list, which needs the server) stays behind sign-in.
+
 ## Webhooks
 
 `POST /api/voice/incoming` is the only provider webhook so far. Point the Twilio number's "A call comes in" and "Call status changes" at it (see `packages/sms/README.md`). Each request is checked against Twilio's signature first; a bad or missing one gets a 403 and nothing is read or written. A call that rings (direct, or forwarded by the owner's no-answer forwarding) is logged as missed, the caller gets the owner's template (the after-hours one outside the line's quiet hours, America/New_York unless the line says otherwise), then a short spoken greeting. The same caller is texted at most once in 24 hours, blocked numbers never, and a retried webhook never twice. Locally `SMS_PROVIDER=fake` sends nothing.

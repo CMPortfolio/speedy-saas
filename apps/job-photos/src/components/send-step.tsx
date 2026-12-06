@@ -5,6 +5,10 @@ import { useState } from 'react';
 
 import { smsHref } from '@speedy/lib/sms-link';
 import { Button, buttonClasses } from '@speedy/ui/button';
+import { EmailPrompt } from '@speedy/ui/email-prompt';
+import { markCoreActionDone } from '@speedy/ui/lead-prompt';
+
+import { tool } from '../../tool.config';
 
 export interface SendStepProps {
   shareUrl: string;
@@ -14,6 +18,8 @@ export interface SendStepProps {
   before: number;
   after: number;
   onAnother: () => void;
+  /** Signed out: ask for a marketing email once the link has gone to the customer. */
+  showEmailPrompt: boolean;
 }
 
 type CopyState = 'idle' | 'copied' | 'failed';
@@ -52,6 +58,7 @@ export function SendStep({
   before,
   after,
   onAnother,
+  showEmailPrompt,
 }: SendStepProps) {
   const [copy, setCopy] = useState<CopyState>('idle');
   const [shareSupported] = useState(canShare);
@@ -62,6 +69,7 @@ export function SendStep({
       : 'Before and after photos of your job';
     try {
       await navigator.share({ title: text, text: `${text}. PIN: ${sharePin}`, url: shareUrl });
+      markCoreActionDone(tool.slug);
     } catch (e) {
       // The owner closed the sheet: nothing to do. Anything else: fall back to copying.
       if ((e as { name?: string }).name !== 'AbortError') await handleCopy();
@@ -69,7 +77,9 @@ export function SendStep({
   };
 
   const handleCopy = async () => {
-    setCopy((await copyText(`${shareUrl} PIN: ${sharePin}`)) ? 'copied' : 'failed');
+    const isCopied = await copyText(`${shareUrl} PIN: ${sharePin}`);
+    setCopy(isCopied ? 'copied' : 'failed');
+    if (isCopied) markCoreActionDone(tool.slug);
   };
 
   return (
@@ -96,6 +106,7 @@ export function SendStep({
       </p>
       <a
         href={smsHref(linkMessage(businessName, shareUrl, sharePin))}
+        onClick={() => markCoreActionDone(tool.slug)}
         className={buttonClasses({ size: 'lg', fullWidth: true })}
         data-testid="text-link"
       >
@@ -104,6 +115,9 @@ export function SendStep({
       <p className="text-sm text-muted">
         Opens Messages on your phone with the link ready. Pick the customer and tap send.
       </p>
+      {showEmailPrompt ? (
+        <EmailPrompt toolSlug={tool.slug} signInHref="/sign-in?next=/jobs" />
+      ) : null}
       {shareSupported ? (
         <Button
           type="button"

@@ -1,0 +1,132 @@
+import { err, ok } from '@speedy/lib/result';
+import type { Result } from '@speedy/lib/result';
+import type { z } from 'zod';
+
+import { costsSchema, jobSchema } from './schemas';
+import type { Costs, Job, Trade } from './schemas';
+
+/** The "Your costs" form exactly as typed: strings, so the fields can refill from the phone. */
+export interface CostsForm {
+  truckFuel: string;
+  insurance: string;
+  equipment: string;
+  phoneSoftware: string;
+  other: string;
+  payPerHour: string;
+  hoursPerWeek: string;
+  crewSize: string;
+  marginPercent: string;
+  trade: Trade;
+}
+
+/** The "This job" form exactly as typed. */
+export interface JobForm {
+  hoursOnSite: string;
+  crewSize: string;
+  driveMinutes: string;
+  materials: string;
+  plannedPrice: string;
+}
+
+export type FieldErrors<Form> = Partial<Record<keyof Form, string>>;
+
+export const DEFAULT_COSTS_FORM: CostsForm = {
+  truckFuel: '',
+  insurance: '',
+  equipment: '',
+  phoneSoftware: '',
+  other: '',
+  payPerHour: '',
+  hoursPerWeek: '',
+  crewSize: '1',
+  marginPercent: '30',
+  trade: 'other',
+};
+
+const DOLLARS = /^(\d+(\.\d{1,2})?|\.\d{1,2})$/;
+const DECIMAL = /^(\d+(\.\d+)?|\.\d+)$/;
+
+// Where each schema path lands in the form, so a message shows under the right field.
+const COSTS_FIELDS: Record<string, keyof CostsForm> = {
+  'overhead.truckFuelCents': 'truckFuel',
+  'overhead.insuranceCents': 'insurance',
+  'overhead.equipmentCents': 'equipment',
+  'overhead.phoneSoftwareCents': 'phoneSoftware',
+  'overhead.otherCents': 'other',
+  payPerCrewHourCents: 'payPerHour',
+  billableHoursPerWeek: 'hoursPerWeek',
+  crewSize: 'crewSize',
+  marginPercent: 'marginPercent',
+  trade: 'trade',
+};
+
+const JOB_FIELDS: Record<string, keyof JobForm> = {
+  hoursOnSite: 'hoursOnSite',
+  crewSize: 'crewSize',
+  driveMinutes: 'driveMinutes',
+  materialsCents: 'materials',
+  plannedPriceCents: 'plannedPrice',
+};
+
+/** Dollars as an owner types them ("$1,250.50", "25", ".5") to integer cents; anything else is NaN. */
+export function toCents(text: string): number {
+  const cleaned = text.replace(/[$,\s]/g, '');
+  if (!DOLLARS.test(cleaned)) return Number.NaN;
+  return Math.round(Number(cleaned) * 100);
+}
+
+/** Checks the costs form and returns validated costs, or a plain message per field. */
+export function parseCostsForm(form: CostsForm): Result<Costs, FieldErrors<CostsForm>> {
+  const parsed = costsSchema.safeParse({
+    overhead: {
+      truckFuelCents: centsOr(form.truckFuel, 0),
+      insuranceCents: centsOr(form.insurance, 0),
+      equipmentCents: centsOr(form.equipment, 0),
+      phoneSoftwareCents: centsOr(form.phoneSoftware, 0),
+      otherCents: centsOr(form.other, 0),
+    },
+    payPerCrewHourCents: centsOr(form.payPerHour, Number.NaN),
+    billableHoursPerWeek: toNumber(form.hoursPerWeek),
+    crewSize: toNumber(form.crewSize),
+    marginPercent: toNumber(form.marginPercent.replace('%', '')),
+    trade: form.trade,
+  });
+  return parsed.success ? ok(parsed.data) : err(fieldErrors(parsed.error, COSTS_FIELDS));
+}
+
+/** Checks the job form. Blank drive and materials mean 0; a blank price means "no price yet". */
+export function parseJobForm(form: JobForm): Result<Job, FieldErrors<JobForm>> {
+  const parsed = jobSchema.safeParse({
+    hoursOnSite: toNumber(form.hoursOnSite),
+    crewSize: toNumber(form.crewSize),
+    driveMinutes: isBlank(form.driveMinutes) ? 0 : toNumber(form.driveMinutes),
+    materialsCents: centsOr(form.materials, 0),
+    plannedPriceCents: centsOr(form.plannedPrice, undefined),
+  });
+  return parsed.success ? ok(parsed.data) : err(fieldErrors(parsed.error, JOB_FIELDS));
+}
+
+function centsOr<T extends number | undefined>(text: string, blank: T): number | T {
+  return isBlank(text) ? blank : toCents(text);
+}
+
+function toNumber(text: string): number {
+  const cleaned = text.replace(/[,\s]/g, '');
+  return DECIMAL.test(cleaned) ? Number(cleaned) : Number.NaN;
+}
+
+function isBlank(text: string): boolean {
+  return text.trim() === '';
+}
+
+function fieldErrors<Form>(
+  error: z.ZodError,
+  fields: Record<string, keyof Form>,
+): FieldErrors<Form> {
+  const errors: FieldErrors<Form> = {};
+  for (const issue of error.issues) {
+    const field = fields[issue.path.join('.')];
+    if (field !== undefined && errors[field] === undefined) errors[field] = issue.message;
+  }
+  return errors;
+}

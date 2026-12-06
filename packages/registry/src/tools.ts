@@ -127,5 +127,14 @@ export const TOOLS: readonly Tool[] = [
     status: 'live',
     kind: 'tool',
   },
+  {
+    slug: 'quote-check',
+    name: 'Quote Check',
+    pitch: 'See the lowest price a job can go before you lose money on it.',
+    url: 'https://quote-check.naplesaiagency.com',
+    tradeTags: ['home-services', 'lawn', 'pool', 'hvac', 'plumbing', 'cleaning'],
+    status: 'building',
+    kind: 'tool',
+  },
   // new-tool: entries are added above this line. Keep this comment.
 ];

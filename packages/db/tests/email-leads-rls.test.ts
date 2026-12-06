@@ -97,16 +97,18 @@ describe.skipIf(!process.env.CI && !process.env.DATABASE_URL && !process.env.DB_
     it('refuses a tool slug or source that is not a plain slug', async () => {
       if (!db) return;
 
-      const badSlug = db.asService((c) => c.query(INSERT, ['a@resend.dev', 'Bad Slug!']));
-      const badSource = db.asService((c) =>
-        c.query(
-          "insert into public.email_leads (email, tool_slug, source) values ('b@resend.dev', 'rain-day', $1)",
-          ['x'.repeat(41)],
+      // One at a time: started together, the second can reject before anything awaits it.
+      await expect(
+        db.asService((c) => c.query(INSERT, ['a@resend.dev', 'Bad Slug!'])),
+      ).rejects.toMatchObject({ code: '23514' });
+      await expect(
+        db.asService((c) =>
+          c.query(
+            "insert into public.email_leads (email, tool_slug, source) values ('b@resend.dev', 'rain-day', $1)",
+            ['x'.repeat(41)],
+          ),
         ),
-      );
-
-      await expect(badSlug).rejects.toMatchObject({ code: '23514' });
-      await expect(badSource).rejects.toMatchObject({ code: '23514' });
+      ).rejects.toMatchObject({ code: '23514' });
     });
   },
 );

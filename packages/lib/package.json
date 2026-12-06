@@ -13,7 +13,10 @@
     "./ids": "./src/ids.ts",
     "./photos": "./src/photos.ts",
     "./device-claims": "./src/device-claims.ts",
-    "./sms-link": "./src/sms-link.ts"
+    "./sms-link": "./src/sms-link.ts",
+    "./email-lead": "./src/email-lead.ts",
+    "./email-lead-route": "./src/email-lead-route.ts",
+    "./rate-limit": "./src/rate-limit.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

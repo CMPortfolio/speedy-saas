@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { NaplesFooter } from '@speedy/ui/naples-footer';
+import { OtherToolsPanel } from '@speedy/ui/other-tools-panel';
 import { AppShell } from '@speedy/ui/shell';
 
 import { tool } from '../../tool.config';
@@ -65,6 +66,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <AppShell
           toolName={tool.name}
           headerRight={<HeaderNav />}
+          aside={<OtherToolsPanel currentSlug={tool.slug} />}
           footer={<NaplesFooter currentSlug={tool.slug} />}
         >
           {children}

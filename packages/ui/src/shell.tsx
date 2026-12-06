@@ -11,6 +11,11 @@ export interface AppShellProps {
   /** App navigation or a sign-in link. On a phone it wraps to its own row under the logo. */
   headerRight?: ReactNode;
   children: ReactNode;
+  /**
+   * Optional side content, usually `<OtherToolsPanel currentSlug="..." />`. It renders after
+   * `main`: below the main action on a phone, a side column from `lg`.
+   */
+  aside?: ReactNode;
   /** Usually `<NaplesFooter currentSlug="..." />`. */
   footer?: ReactNode;
   className?: string;
@@ -26,6 +31,7 @@ export function AppShell({
   homeHref = '/',
   headerRight,
   children,
+  aside,
   footer,
   className,
 }: AppShellProps) {
@@ -62,9 +68,18 @@ export function AppShell({
           )}
         </div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-screen-sm flex-1 px-4 py-8">
-        {children}
-      </main>
+      {aside ? (
+        <div className="mx-auto flex w-full max-w-screen-sm flex-1 flex-col gap-8 px-4 py-8 lg:max-w-5xl lg:flex-row lg:items-start">
+          <main id="main" className="w-full min-w-0 flex-1 lg:max-w-screen-sm">
+            {children}
+          </main>
+          <div className="w-full lg:sticky lg:top-24 lg:w-80 lg:shrink-0">{aside}</div>
+        </div>
+      ) : (
+        <main id="main" className="mx-auto w-full max-w-screen-sm flex-1 px-4 py-8">
+          {children}
+        </main>
+      )}
       {footer}
     </div>
   );

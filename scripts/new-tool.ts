@@ -100,6 +100,8 @@ function registryEntry(slug: string, name: string): string {
     slug: '${slug}',
     name: '${name}',
     pitch: 'PITCH: one line on what it does for an owner.',
+    speedySaas: true,
+    problem: 'PROBLEM: the owner’s problem as a plain question?',
     url: 'https://${slug}.naplesaiagency.com',
     tradeTags: ['general'],
     status: 'building',

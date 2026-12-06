@@ -42,6 +42,16 @@ export interface Tool {
   kind: ToolKind;
   /** False keeps a live tool out of the "More from Naples AI" footer. Defaults to shown. */
   inFooter?: boolean;
+  /**
+   * True for the Speedy SaaS trade tools (the apps in this monorepo, built by `pnpm new-tool`).
+   * Only these appear in the in-tool "Is this a problem you face?" panel.
+   */
+  speedySaas?: boolean;
+  /**
+   * The owner's problem as a plain question ("Missing calls while you are on a job?"), shown in
+   * the in-tool panel. Falls back to `pitch` if absent.
+   */
+  problem?: string;
 }
 
 export const TOOLS: readonly Tool[] = [
@@ -105,6 +115,8 @@ export const TOOLS: readonly Tool[] = [
     tradeTags: ['home-services', 'hvac', 'plumbing', 'electrical', 'cleaning', 'lawn', 'pool'],
     status: 'live',
     kind: 'tool',
+    speedySaas: true,
+    problem: 'Customers ask for proof the job got done, and your photos are buried on your phone?',
   },
   {
     slug: 'missed-call',
@@ -116,6 +128,8 @@ export const TOOLS: readonly Tool[] = [
     tradeTags: ['home-services', 'plumbing', 'hvac', 'electrical', 'cleaning'],
     status: 'live',
     kind: 'tool',
+    speedySaas: true,
+    problem: 'Missing calls while you are on a job, and the customer calls the next company?',
   },
   {
     slug: 'rain-day',
@@ -126,6 +140,8 @@ export const TOOLS: readonly Tool[] = [
     tradeTags: ['lawn', 'pool', 'outdoor', 'home-services'],
     status: 'live',
     kind: 'tool',
+    speedySaas: true,
+    problem: 'Rained out and now you have to text every customer by hand?',
   },
   // new-tool: entries are added above this line. Keep this comment.
 ];

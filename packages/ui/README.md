@@ -79,6 +79,9 @@ reasons are plain copy: "Bad phone number", "Same number appears above", "Alread
    - `src/app/(tool)/layout.tsx`: `<ToolShell withOtherTools>`, for the owner's tool screens.
    - `src/app/sign-in/layout.tsx`, `src/app/not-found.tsx` and any screen a customer of the
      owner opens (Job Photos' `src/app/j/layout.tsx`): `<ToolShell>`, no other-tools panel.
+   - Render the shell once per page: `src/app/(tool)/not-found.tsx` (and `j/not-found.tsx`)
+     return only the 404 content, because their layout already has the shell; the root
+     `not-found.tsx` wraps the same content in `<ToolShell>` for URLs that match no route.
    - Keep a segment with its own `opengraph-image` out of route groups: Next hashes that image's
      URL inside a group.
 

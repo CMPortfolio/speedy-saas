@@ -20,8 +20,12 @@ export interface AppShellProps {
    * customer of the owner opens (for example Job Photos' `/j/[slug]` share page and its PIN
    * gate), on sign-in, or on not-found pages. Apps do this with a `(tool)` route group whose
    * layout passes `aside`, a layout without it on each other top-level segment (`j/`, `sign-in/`)
-   * and in `not-found.tsx`, and a root layout that holds only html, body and fonts. Keep segments
-   * with their own `opengraph-image` out of route groups: Next adds a hash to those image URLs.
+   * and in the root `not-found.tsx`, and a root layout that holds only html, body and fonts.
+   * Render `AppShell` once per page: a segment whose layout already has the shell gets its own
+   * content-only `not-found.tsx`, or a notFound() there nests a second shell inside the first.
+   * (A 404 from an owner screen therefore keeps that screen's panel; the owner sees it, not a
+   * customer.) Keep segments with their own `opengraph-image` out of route groups: Next adds a
+   * hash to those image URLs.
    */
   aside?: ReactNode;
   /** Usually `<NaplesFooter currentSlug="..." />`. */

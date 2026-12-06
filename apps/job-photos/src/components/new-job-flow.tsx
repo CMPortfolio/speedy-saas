@@ -33,8 +33,11 @@ async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
   return (await fetch(dataUrl)).blob();
 }
 
-/** The whole on-site flow: details, before, after, note. Each photo uploads as soon as it is picked. */
-export function NewJobFlow() {
+/**
+ * The whole on-site flow: details, before, after, note. Each photo uploads as soon as it is picked.
+ * `isSignedIn` only decides whether the email prompt can show on the last step (signed out only).
+ */
+export function NewJobFlow({ isSignedIn }: { isSignedIn: boolean }) {
   const [step, setStep] = useState<Step>('details');
   const [job, setJob] = useState<CreatedJob | null>(null);
   const [busy, setBusy] = useState(false);
@@ -124,6 +127,7 @@ export function NewJobFlow() {
           before={saved('before')}
           after={saved('after')}
           onAnother={startAnother}
+          showEmailPrompt={!isSignedIn}
         />
       )}
     </section>

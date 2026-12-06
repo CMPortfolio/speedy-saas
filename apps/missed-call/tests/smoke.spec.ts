@@ -4,8 +4,8 @@ import { tool } from '../tool.config';
 
 /**
  * Smoke test: the landing page loads on a phone, carries its metadata, shows the Start button
- * (which goes to sign-in because this tool stores phone numbers) and the Naples AI footer.
- * The one-moment flow (setup → missed call → text-back → reply list) is added in later tickets.
+ * (straight into the text-back screen, no account) and the Naples AI footer. The one-moment
+ * flows are in one-moment.spec.ts (signed in) and one-moment-signed-out.spec.ts.
  */
 test('landing page loads with metadata, start button and footer', async ({ page }) => {
   await page.goto('/');
@@ -22,16 +22,16 @@ test('landing page loads with metadata, start button and footer', async ({ page 
   await expect(start).toBeVisible();
   const box = await start.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-  await expect(start).toHaveAttribute('href', '/sign-in?next=/setup');
-  await expect(page.getByTestId('why-sign-in')).toContainText('sign in first');
+  await expect(start).toHaveAttribute('href', '/setup');
+  await expect(page.getByTestId('no-account')).toContainText('No account needed');
   await expect(page.getByRole('contentinfo')).toContainText('Naples AI');
 });
 
-test('start goes to sign-in and keeps the next path', async ({ page }) => {
+test('start opens the text-back screen without an account', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('start').click();
-  await expect(page).toHaveURL(/\/sign-in\?next=%2Fsetup|\/sign-in\?next=\/setup/);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/setup$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Text back a missed call');
 });
 
 test('open graph image renders', async ({ request }) => {

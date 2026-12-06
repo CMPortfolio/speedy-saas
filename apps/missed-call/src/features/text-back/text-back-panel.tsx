@@ -48,7 +48,14 @@ function parseRecent(raw: string | null): Recent[] {
  * tap "Text them back", and Messages opens on the owner's phone with the text ready. It goes from
  * the owner's own number; nothing is sent by us. The last few numbers stay on this phone only.
  */
-export function TextBackPanel({ line }: { line: TemplateSource }) {
+export function TextBackPanel({
+  line,
+  onTextBack,
+}: {
+  line: TemplateSource;
+  /** Called after the owner opens Messages (or copies the text) for a caller. */
+  onTextBack?: () => void;
+}) {
   const [input, setInput] = useState('');
   // The server has no localStorage, so it renders an empty list and the phone fills it in.
   const raw = useSyncExternalStore(subscribe, readRaw, () => null);
@@ -69,6 +76,7 @@ export function TextBackPanel({ line }: { line: TemplateSource }) {
     } catch {
       // Private mode: the list just won't show.
     }
+    onTextBack?.();
   }
 
   return (

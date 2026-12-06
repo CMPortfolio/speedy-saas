@@ -2,6 +2,8 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { HONEYPOT_FIELD } from '@speedy/lib/email-lead';
+
 import { EmailPrompt } from './email-prompt';
 import { leadPromptKey, markCoreActionDone, parseLeadPromptState } from './lead-prompt';
 
@@ -85,7 +87,7 @@ describe('EmailPrompt', () => {
     expect(JSON.parse(String(init?.body))).toEqual({
       email: 'owner@resend.dev',
       source: 'after-first-use',
-      company: '',
+      [HONEYPOT_FIELD]: '',
     });
     expect(await screen.findByTestId('email-prompt-thanks')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Save my work to an account' })).toHaveAttribute(

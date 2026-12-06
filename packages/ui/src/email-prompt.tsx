@@ -49,7 +49,7 @@ export const EmailPrompt = ({
   );
   const [phase, setPhase] = useState<Phase>('form');
 
-  const isVisible = phase === 'thanks' || shouldShowPrompt(parseLeadPromptState(raw), new Date());
+  const isVisible = phase === 'thanks' || shouldShowPrompt(parseLeadPromptState(raw));
 
   const handleDismiss = () => {
     updateLeadPromptState(toolSlug, recordDismissal);

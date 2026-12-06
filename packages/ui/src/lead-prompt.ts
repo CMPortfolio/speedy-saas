@@ -66,15 +66,14 @@ export const recordSubmitted = (state: LeadPromptState, now: Date): LeadPromptSt
 });
 
 /** Whether the prompt should show now. Pure, so the rules are tested without a browser. */
-export const shouldShowPrompt = (state: LeadPromptState, now: Date): boolean => {
+export const shouldShowPrompt = (state: LeadPromptState): boolean => {
   if (state.submittedAt || state.valueCount === 0) return false;
   if (state.dismissCount === 0) return true;
   if (state.dismissCount >= MAX_DISMISSALS || !state.lastDismissedAt || !state.lastValueAt) {
     return false;
   }
-  const dismissedAt = Date.parse(state.lastDismissedAt);
-  const usedAgainAfter = Date.parse(state.lastValueAt) > dismissedAt;
-  return usedAgainAfter && now.getTime() - dismissedAt >= REASK_AFTER_MS;
+  // The second ask follows a use at least REASK_AFTER_MS after the dismissal, not just a visit.
+  return Date.parse(state.lastValueAt) - Date.parse(state.lastDismissedAt) >= REASK_AFTER_MS;
 };
 
 /** Read this tool's state from localStorage. Null in private mode or on the server. */

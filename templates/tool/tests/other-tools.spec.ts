@@ -16,6 +16,14 @@ const PANEL = 'Is this a problem you face?';
 const others = selectSpeedyTools(TOOLS, tool.slug);
 const site = websiteEntry(TOOLS);
 
+/** One page frame: a single header, main and footer (no shell nested inside another). */
+async function expectOneFrame(page: Page) {
+  await expect(page.getByRole('banner')).toHaveCount(1);
+  await expect(page.getByRole('main')).toHaveCount(1);
+  await expect(page.getByRole('contentinfo')).toHaveCount(1);
+  await expect(page.locator('#main')).toHaveCount(1);
+}
+
 async function expectPanel(page: Page) {
   const panel = page.getByRole('complementary', { name: PANEL });
   if (others.length === 0) {
@@ -50,7 +58,7 @@ test('no panel on sign-in or a 404', async ({ page }) => {
 
   const missing = await page.goto('/no-such-page');
   expect(missing?.status()).toBe(404);
-  await expect(page.getByRole('main')).toBeVisible();
+  await expectOneFrame(page);
   await expect(page.getByRole('contentinfo')).toContainText('Naples AI');
   await expect(page.getByRole('complementary', { name: PANEL })).toHaveCount(0);
 });

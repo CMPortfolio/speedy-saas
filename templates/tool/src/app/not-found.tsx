@@ -1,13 +1,15 @@
+import { NotFoundMessage } from '@/components/not-found-message';
 import { ToolShell } from '@/components/tool-shell';
 
-/** Every 404. Uses the shell without the other-tools panel. */
+/**
+ * URLs that match no route. Renders under the root layout, which has no shell, so it adds the
+ * shell itself, without the other-tools panel. A notFound() inside a segment that has its own
+ * shell is caught by that segment's not-found.tsx instead, so the frame is never doubled.
+ */
 export default function NotFound() {
   return (
     <ToolShell>
-      <section className="space-y-3 py-10 text-center">
-        <h1 className="text-2xl font-semibold">This page is not here</h1>
-        <p className="text-muted">Check the link for typos, or go back to the last page.</p>
-      </section>
+      <NotFoundMessage />
     </ToolShell>
   );
 }

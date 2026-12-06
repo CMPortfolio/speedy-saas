@@ -111,7 +111,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [job-photos, missed-call, rain-day]
+        app: [job-photos, missed-call, rain-day, quote-check]
     env:
       # Runs against the local Supabase stack from packages/db/local (the same one developers use);
       # the demo keys are read from its docker-compose file below, not copied into this workflow.

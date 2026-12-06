@@ -15,6 +15,14 @@ const PANEL = 'Is this a problem you face?';
 const others = selectSpeedyTools(TOOLS, tool.slug);
 const site = websiteEntry(TOOLS);
 
+/** One page frame: a single header, main and footer (no shell nested inside another). */
+async function expectOneFrame(page: Page) {
+  await expect(page.getByRole('banner')).toHaveCount(1);
+  await expect(page.getByRole('main')).toHaveCount(1);
+  await expect(page.getByRole('contentinfo')).toHaveCount(1);
+  await expect(page.locator('#main')).toHaveCount(1);
+}
+
 async function expectPanel(page: Page) {
   const panel = page.getByRole('complementary', { name: PANEL });
   if (others.length === 0) {
@@ -57,13 +65,27 @@ test('no panel on sign-in, a customer share link or a 404', async ({ page }) => 
   // A malformed share slug is answered without the database, so this runs without Supabase.
   const share = await page.goto('/j/not-a-real-link');
   expect(share?.status()).toBe(404);
-  await expect(page.getByRole('main')).toBeVisible();
+  await expectOneFrame(page);
   await expect(page.getByRole('complementary', { name: PANEL })).toHaveCount(0);
 
   const missing = await page.goto('/no-such-page');
   expect(missing?.status()).toBe(404);
-  await expect(page.getByRole('main')).toBeVisible();
+  await expectOneFrame(page);
   await expect(page.getByRole('contentinfo')).toContainText('Naples AI');
+  await expect(page.getByRole('complementary', { name: PANEL })).toHaveCount(0);
+});
+
+test('a well-formed share link that does not exist is a 404 with one page frame', async ({
+  page,
+}) => {
+  test.skip(
+    !process.env.CI &&
+      (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.NEXT_PUBLIC_SUPABASE_URL),
+    'needs a Supabase stack (NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)',
+  );
+  const res = await page.goto(`/j/${crypto.randomUUID().replaceAll('-', '')}`);
+  expect(res?.status()).toBe(404);
+  await expectOneFrame(page);
   await expect(page.getByRole('complementary', { name: PANEL })).toHaveCount(0);
 });
 

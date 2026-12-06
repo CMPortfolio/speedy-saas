@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getTool, selectMoreTools, websiteEntry } from './select';
+import { getTool, problemFor, selectMoreTools, selectSpeedyTools, websiteEntry } from './select';
 import { TOOLS } from './tools';
 import type { Tool } from './tools';
 
@@ -94,6 +94,46 @@ describe('getTool', () => {
   });
 });
 
+describe('problemFor', () => {
+  it('returns the problem line when the tool has one', () => {
+    expect(problemFor({ ...tool('x', ['general']), problem: 'Is X a problem?' })).toBe(
+      'Is X a problem?',
+    );
+  });
+
+  it('falls back to the pitch so a new tool still shows up', () => {
+    expect(problemFor(tool('x', ['general']))).toBe('x pitch');
+  });
+});
+
+describe('selectSpeedyTools', () => {
+  const speedy = (slug: string, status: Tool['status'] = 'live'): Tool => ({
+    ...tool(slug, ['general'], status),
+    speedySaas: true,
+  });
+  const set: readonly Tool[] = [
+    site,
+    speedy('a'),
+    speedy('b'),
+    speedy('c', 'building'),
+    tool('other-product', ['general']),
+  ];
+
+  it('returns only live Speedy SaaS tools, never the current one', () => {
+    expect(slugs(selectSpeedyTools(set, 'a'))).toEqual(['b']);
+  });
+
+  it('never returns other products, building tools or the website', () => {
+    expect(slugs(selectSpeedyTools(set, undefined))).toEqual(['a', 'b']);
+  });
+
+  it('keeps registry order and has no limit', () => {
+    const many = ['a', 'b', 'c', 'd', 'e'].map((slug) => speedy(slug));
+
+    expect(slugs(selectSpeedyTools(many, 'a'))).toEqual(['b', 'c', 'd', 'e']);
+  });
+});
+
 describe('websiteEntry', () => {
   it('returns the single website entry', () => {
     expect(websiteEntry(fixture).slug).toBe('site');
@@ -106,6 +146,25 @@ describe('websiteEntry', () => {
 });
 
 describe('TOOLS', () => {
+  it('gives every Speedy SaaS tool a problem line phrased as a question', () => {
+    const speedy = TOOLS.filter((t) => t.speedySaas === true);
+
+    expect(speedy.map((t) => t.slug)).toEqual(
+      expect.arrayContaining(['job-photos', 'missed-call', 'rain-day']),
+    );
+    for (const entry of speedy) {
+      expect(entry.problem, entry.slug).toMatch(/\?$/);
+    }
+  });
+
+  it('keeps MILO, MIA, Duelendar, EasyBoard and the website out of the Speedy SaaS set', () => {
+    const speedy = TOOLS.filter((t) => t.speedySaas === true).map((t) => t.slug);
+
+    for (const slug of ['milo', 'mia', 'duelendar', 'easyboard', 'naples-ai']) {
+      expect(speedy).not.toContain(slug);
+    }
+  });
+
   it('has unique slugs and exactly one website', () => {
     const all = TOOLS.map((t) => t.slug);
     expect(new Set(all).size).toBe(all.length);

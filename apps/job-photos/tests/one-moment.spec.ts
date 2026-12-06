@@ -61,6 +61,9 @@ test('a tech sends before and after photos and the customer sees both', async ({
     await expect(view.getByTestId('pin-gate')).toBeVisible();
     await expect(view.getByRole('heading', { level: 1 })).toHaveText('Gulf Coast Plumbing');
     await expect(view.getByText('New heater, tested and running.')).toHaveCount(0);
+    // Never the owner-facing "other tools" panel on what the customer opens.
+    const panel = view.getByRole('complementary', { name: 'Is this a problem you face?' });
+    await expect(panel).toHaveCount(0);
     await view.getByLabel('PIN').fill(pin === '0000' ? '1111' : '0000');
     await view.getByRole('button', { name: 'See the photos' }).click();
     await expect(view.getByText('That PIN is not right.')).toBeVisible();
@@ -69,6 +72,7 @@ test('a tech sends before and after photos and the customer sees both', async ({
     await expect(view.getByRole('heading', { level: 1 })).toHaveText('Gulf Coast Plumbing');
     await expect(view.getByText('Johnson water heater')).toBeVisible();
     await expect(view.getByText('New heater, tested and running.')).toBeVisible();
+    await expect(panel).toHaveCount(0);
     for (const alt of ['Before photo 1', 'After photo 1']) {
       const img = view.getByAltText(alt);
       await expect(img).toBeVisible();

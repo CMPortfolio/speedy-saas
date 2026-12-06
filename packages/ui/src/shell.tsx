@@ -11,6 +11,23 @@ export interface AppShellProps {
   /** App navigation or a sign-in link. On a phone it wraps to its own row under the logo. */
   headerRight?: ReactNode;
   children: ReactNode;
+  /**
+   * Optional content after `main`, usually `<OtherToolsPanel currentSlug="..." />`. It sits
+   * below the main action in the same centred phone-width column as `main` and the header, at
+   * every screen width, so nothing shifts sideways on a wide screen.
+   *
+   * Rule: pass `aside` only on screens the OWNER uses inside the tool. Never on screens a
+   * customer of the owner opens (for example Job Photos' `/j/[slug]` share page and its PIN
+   * gate), on sign-in, or on not-found pages. Apps do this with a `(tool)` route group whose
+   * layout passes `aside`, a layout without it on each other top-level segment (`j/`, `sign-in/`)
+   * and in the root `not-found.tsx`, and a root layout that holds only html, body and fonts.
+   * Render `AppShell` once per page: a segment whose layout already has the shell gets its own
+   * content-only `not-found.tsx`, or a notFound() there nests a second shell inside the first.
+   * (A 404 from an owner screen therefore keeps that screen's panel; the owner sees it, not a
+   * customer.) Keep segments with their own `opengraph-image` out of route groups: Next adds a
+   * hash to those image URLs.
+   */
+  aside?: ReactNode;
   /** Usually `<NaplesFooter currentSlug="..." />`. */
   footer?: ReactNode;
   className?: string;
@@ -19,13 +36,14 @@ export interface AppShellProps {
 /**
  * Mobile-first page frame for every tool: a white header with the Naples AI mark and the tool
  * name (64px tall on a phone, 72px from `sm`), a centred `main` that stays at phone width
- * (`max-w-screen-sm`) and a footer slot. Render it once in the root layout.
+ * (`max-w-screen-sm`) and a footer slot. Render it once per route-group layout (see `aside`).
  */
 export function AppShell({
   toolName,
   homeHref = '/',
   headerRight,
   children,
+  aside,
   footer,
   className,
 }: AppShellProps) {
@@ -62,9 +80,18 @@ export function AppShell({
           )}
         </div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-screen-sm flex-1 px-4 py-8">
-        {children}
-      </main>
+      {aside ? (
+        <div className="flex w-full flex-1 flex-col">
+          <main id="main" className="mx-auto w-full max-w-screen-sm px-4 py-8">
+            {children}
+          </main>
+          <div className="mx-auto w-full max-w-screen-sm px-4 pb-8">{aside}</div>
+        </div>
+      ) : (
+        <main id="main" className="mx-auto w-full max-w-screen-sm flex-1 px-4 py-8">
+          {children}
+        </main>
+      )}
       {footer}
     </div>
   );

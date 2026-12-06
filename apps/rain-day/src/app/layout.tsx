@@ -1,10 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, Newsreader } from 'next/font/google';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
-
-import { NaplesFooter } from '@speedy/ui/naples-footer';
-import { AppShell } from '@speedy/ui/shell';
 
 import { tool } from '../../tool.config';
 
@@ -38,38 +34,15 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
-const navLink =
-  'inline-flex min-h-tap items-center rounded-brand px-2 text-sm font-medium text-ink-2 hover:text-brand-deep';
-
-/** Both links need sign-in; the proxy sends signed-out owners to /sign-in and back. */
-function HeaderNav() {
-  return (
-    <nav aria-label="Your account" className="flex items-center gap-1">
-      <Link href="/rain-day" className={navLink}>
-        Rain day
-      </Link>
-      <Link href="/customers" className={navLink}>
-        Customers
-      </Link>
-      <Link href="/settings" className={navLink}>
-        Settings
-      </Link>
-    </nav>
-  );
-}
-
+/**
+ * Only html, body and fonts. The page frame lives below: the `(tool)` route group for the
+ * owner's screens (with the other-tools panel); `sign-in/` and `not-found.tsx` have their own
+ * layouts without it. See `AppShell`'s `aside` for the rule.
+ */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${newsreader.variable}`}>
-      <body>
-        <AppShell
-          toolName={tool.name}
-          headerRight={<HeaderNav />}
-          footer={<NaplesFooter currentSlug={tool.slug} />}
-        >
-          {children}
-        </AppShell>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

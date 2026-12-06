@@ -15,6 +15,26 @@ export function websiteEntry(tools: readonly Tool[] = TOOLS): Tool {
   return site;
 }
 
+/** The problem line shown for a tool in other tools' panels; the pitch if none is set yet. */
+export function problemFor(tool: Tool): string {
+  return tool.problem ?? tool.pitch;
+}
+
+/**
+ * Every other live Speedy SaaS trade tool, in registry order, for the in-tool "Is this a
+ * problem you face?" panel. Only entries marked `speedySaas: true` qualify, so other products
+ * (MILO, MIA, Duelendar, EasyBoard) and the website never appear. Never returns the current tool.
+ */
+export function selectSpeedyTools(tools: readonly Tool[], currentSlug: string | undefined): Tool[] {
+  return tools.filter(
+    (tool) =>
+      tool.kind === 'tool' &&
+      tool.status === 'live' &&
+      tool.speedySaas === true &&
+      tool.slug !== currentSlug,
+  );
+}
+
 function sharedTagCount(a: Tool | undefined, b: Tool): number {
   if (!a) return 0;
   return b.tradeTags.filter((tag) => a.tradeTags.includes(tag)).length;

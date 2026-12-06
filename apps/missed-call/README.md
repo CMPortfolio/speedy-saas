@@ -57,7 +57,7 @@ a smoke test. In short:
 ## Definition of Done (from CLAUDE.md)
 
 - [x] Registry entry in `packages/registry` (status stays `building` until the engineer says `live`)
-- [x] `<NaplesFooter />` in the root layout
+- [x] `<NaplesFooter />` on every screen, through `src/components/tool-shell.tsx`
 - [x] Landing page with title, description and Open Graph image
 - [x] This README opens with the scope line
 - [x] `.env.example` complete

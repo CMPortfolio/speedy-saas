@@ -14,7 +14,7 @@ house preset in `@speedy/config/tailwind`.
 | `@speedy/ui/input`               | `Input` with a required label, optional hint and error (client)                                           |
 | `@speedy/ui/modal`               | `Modal` on a native `<dialog>` (client)                                                                   |
 | `@speedy/ui/empty-state`         | `EmptyState` with icon, title, description and action slots                                               |
-| `@speedy/ui/shell`               | `AppShell`: header, centred `main`, footer slot                                                           |
+| `@speedy/ui/shell`               | `AppShell`: header, centred `main`, aside, footer                                                         |
 | `@speedy/ui/naples-footer`       | `NaplesFooter`: `MoreFromNaplesAI` + "Built by Naples AI" + small print                                   |
 | `@speedy/ui/more-from-naples-ai` | `MoreFromNaplesAI`: up to 3 other live tools and the website link                                         |
 | `@speedy/ui/customer-list`       | `CustomerList<T>`: phone-width cards with name/phone/day/note, Edit and Delete, empty state               |
@@ -58,24 +58,32 @@ reasons are plain copy: "Bad phone number", "Same number appears above", "Alread
    The `@source` path is relative to the CSS file; adjust it if your globals.css sits deeper
    than `apps/<slug>/src/app/`.
 
-3. Render the shell and the footer once, in the root layout:
+3. Render the shell and the footer from one app component, `src/components/tool-shell.tsx`,
+   and use it from route layouts. The root layout holds only html, body and fonts.
 
    ```tsx
-   import { NaplesFooter } from '@speedy/ui/naples-footer';
-   import { AppShell } from '@speedy/ui/shell';
-
-   export default function RootLayout({ children }: { children: React.ReactNode }) {
+   // src/components/tool-shell.tsx
+   export function ToolShell({ children, withOtherTools = false }: ToolShellProps) {
      return (
-       <html lang="en">
-         <body>
-           <AppShell toolName="Job Photos" footer={<NaplesFooter currentSlug="job-photos" />}>
-             {children}
-           </AppShell>
-         </body>
-       </html>
+       <AppShell
+         toolName="Job Photos"
+         aside={withOtherTools ? <OtherToolsPanel currentSlug="job-photos" /> : undefined}
+         footer={<NaplesFooter currentSlug="job-photos" />}
+       >
+         {children}
+       </AppShell>
      );
    }
    ```
+
+   - `src/app/(tool)/layout.tsx`: `<ToolShell withOtherTools>`, for the owner's tool screens.
+   - `src/app/sign-in/layout.tsx`, `src/app/not-found.tsx` and any screen a customer of the
+     owner opens (Job Photos' `src/app/j/layout.tsx`): `<ToolShell>`, no other-tools panel.
+   - Render the shell once per page: `src/app/(tool)/not-found.tsx` (and `j/not-found.tsx`)
+     return only the 404 content, because their layout already has the shell; the root
+     `not-found.tsx` wraps the same content in `<ToolShell>` for URLs that match no route.
+   - Keep a segment with its own `opengraph-image` out of route groups: Next hashes that image's
+     URL inside a group.
 
    `currentSlug` is the tool's slug in `packages/registry`. The footer never lists the current
    tool, a tool with status `building`, or the website as a tool.

@@ -37,8 +37,9 @@ export function ResultStep({ costs, job, result, onCheckAnother, onEditCosts }: 
           {formatMoney(result.breakEvenCents)}
         </p>
         <p className="text-sm text-muted">
-          {formatHours(result.jobManHours)} man-hours at {formatMoney(result.costPerManHourCents)}{' '}
-          each, plus {formatMoney(job.materialsCents)} materials.
+          {formatHours(result.jobManHours)} man-hours at about{' '}
+          {formatMoney(result.costPerManHourCents)} each, plus {formatMoney(job.materialsCents)}{' '}
+          materials.
         </p>
       </Card>
       <Card className="space-y-1">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 
 import { Button } from '@speedy/ui/button';
@@ -12,10 +12,13 @@ import { TRADES } from '@/features/quote-check/schemas';
 import type { Trade } from '@/features/quote-check/schemas';
 import { TRADE_COPY } from '@/features/quote-check/trades';
 
+import { focusFirstInvalid } from './focus-first-invalid';
 import { TradeSelect } from './trade-select';
 
 type CostsStepProps = {
   initial: CostsForm;
+  /** Problems found in saved costs, shown as soon as the step opens. */
+  initialErrors?: FieldErrors<CostsForm>;
   onSave: (form: CostsForm) => void;
 };
 
@@ -33,9 +36,10 @@ const MONEY_INPUT = { type: 'text', inputMode: 'decimal', autoComplete: 'off' } 
 const COUNT_INPUT = { type: 'text', inputMode: 'numeric', autoComplete: 'off' } as const;
 
 /** "Your costs": done once, about a minute, then remembered on this phone. */
-export function CostsStep({ initial, onSave }: CostsStepProps) {
+export function CostsStep({ initial, initialErrors = {}, onSave }: CostsStepProps) {
   const [form, setForm] = useState<CostsForm>(initial);
-  const [errors, setErrors] = useState<FieldErrors<CostsForm>>({});
+  const [errors, setErrors] = useState<FieldErrors<CostsForm>>(initialErrors);
+  const formRef = useRef<HTMLFormElement>(null);
   const copy = TRADE_COPY[form.trade];
 
   const handleChange = (key: TextField) => (event: ChangeEvent<HTMLInputElement>) =>
@@ -45,11 +49,12 @@ export function CostsStep({ initial, onSave }: CostsStepProps) {
     event.preventDefault();
     const parsed = parseCostsForm(form);
     setErrors(parsed.ok ? {} : parsed.error);
-    if (parsed.ok) onSave(form);
+    if (parsed.ok) return onSave(form);
+    focusFirstInvalid(formRef.current);
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-6">
+    <form ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-6">
       <p className="text-sm text-muted">
         Saved on this phone only. Nothing you type here is sent anywhere. Rough numbers are fine.
       </p>

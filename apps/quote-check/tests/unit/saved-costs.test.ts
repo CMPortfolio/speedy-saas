@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   SAVED_COSTS_KEY,
-  clearSavedCosts,
   readSavedCosts,
   writeSavedCosts,
 } from '@/features/quote-check/saved-costs';
@@ -36,8 +35,9 @@ describe('saved costs on this phone', () => {
   it('round-trips the costs form', () => {
     const store = fakeStorage();
 
-    writeSavedCosts(store, FORM);
+    const written = writeSavedCosts(store, FORM);
 
+    expect(written).toBe(true);
     expect(readSavedCosts(store)).toEqual(FORM);
   });
 
@@ -54,7 +54,7 @@ describe('saved costs on this phone', () => {
     expect(readSavedCosts(null)).toBeNull();
   });
 
-  it('does not throw when storage refuses the write (private mode, full)', () => {
+  it('reports a refused write instead of throwing (private mode, full)', () => {
     const refusing = {
       getItem: () => null,
       setItem: () => {
@@ -63,15 +63,6 @@ describe('saved costs on this phone', () => {
       removeItem: () => undefined,
     };
 
-    expect(() => writeSavedCosts(refusing, FORM)).not.toThrow();
-  });
-
-  it('forgets the costs on request', () => {
-    const store = fakeStorage();
-    writeSavedCosts(store, FORM);
-
-    clearSavedCosts(store);
-
-    expect(store.map.has(SAVED_COSTS_KEY)).toBe(false);
+    expect(writeSavedCosts(refusing, FORM)).toBe(false);
   });
 });

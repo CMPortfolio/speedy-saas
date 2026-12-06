@@ -10,8 +10,8 @@ import {
 } from '@/features/quote-check/saved-costs';
 
 // localStorage as an external store. Same-tab saves notify through `listeners`, other tabs
-// through the "storage" event. If storage is blocked (private mode), the costs live in
-// `fallbackRaw` for the life of the page so the check still works.
+// through the "storage" event. Only if the save itself fails (private mode, full storage) do the
+// costs live in `fallbackRaw` for the life of the page, so the check still works.
 const listeners = new Set<() => void>();
 let fallbackRaw: string | null = null;
 
@@ -24,8 +24,8 @@ export function useSavedCosts(): [CostsForm | null, (form: CostsForm) => void, b
   const saved = useMemo(() => (raw ? readSavedCosts({ getItem: () => raw }) : null), [raw]);
 
   const save = useCallback((form: CostsForm) => {
-    fallbackRaw = JSON.stringify(form);
-    writeSavedCosts(localStore(), form);
+    const isStored = writeSavedCosts(localStore(), form);
+    fallbackRaw = isStored ? null : JSON.stringify(form);
     for (const listener of listeners) listener();
   }, []);
 
@@ -43,7 +43,7 @@ function subscribe(listener: () => void): () => void {
 
 function getSnapshot(): string | null {
   try {
-    return localStore()?.getItem(SAVED_COSTS_KEY) ?? fallbackRaw;
+    return fallbackRaw ?? localStore()?.getItem(SAVED_COSTS_KEY) ?? null;
   } catch {
     return fallbackRaw;
   }

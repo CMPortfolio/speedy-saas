@@ -43,8 +43,10 @@ export const DEFAULT_COSTS_FORM: CostsForm = {
   trade: 'other',
 };
 
-const DOLLARS = /^(\d+(\.\d{1,2})?|\.\d{1,2})$/;
-const DECIMAL = /^(\d+(\.\d+)?|\.\d+)$/;
+// Commas only as thousands groups ("1,250"), so "12,50" is refused instead of read as 1250.
+// A trailing point ("25.") is fine: phone keypads leave one easily.
+const DOLLARS = /^((\d{1,3}(,\d{3})+|\d+)(\.\d{0,2})?|\.\d{1,2})$/;
+const DECIMAL = /^(\d+(\.\d*)?|\.\d+)$/;
 
 // Where each schema path lands in the form, so a message shows under the right field.
 const COSTS_FIELDS: Record<string, keyof CostsForm> = {
@@ -70,9 +72,9 @@ const JOB_FIELDS: Record<string, keyof JobForm> = {
 
 /** Dollars as an owner types them ("$1,250.50", "25", ".5") to integer cents; anything else is NaN. */
 export function toCents(text: string): number {
-  const cleaned = text.replace(/[$,\s]/g, '');
+  const cleaned = text.replace(/[$\s]/g, '');
   if (!DOLLARS.test(cleaned)) return Number.NaN;
-  return Math.round(Number(cleaned) * 100);
+  return Math.round(Number(cleaned.replace(/,/g, '')) * 100);
 }
 
 /** Checks the costs form and returns validated costs, or a plain message per field. */
@@ -111,7 +113,7 @@ function centsOr<T extends number | undefined>(text: string, blank: T): number |
 }
 
 function toNumber(text: string): number {
-  const cleaned = text.replace(/[,\s]/g, '');
+  const cleaned = text.replace(/\s/g, '');
   return DECIMAL.test(cleaned) ? Number(cleaned) : Number.NaN;
 }
 

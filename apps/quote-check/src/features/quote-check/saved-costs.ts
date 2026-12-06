@@ -23,7 +23,7 @@ const savedCostsSchema = z.object({
 });
 
 type ReadableStorage = Pick<Storage, 'getItem'>;
-type WritableStorage = Pick<Storage, 'setItem' | 'removeItem'>;
+type WritableStorage = Pick<Storage, 'setItem'>;
 
 /** The saved costs form, or null when there is none or it can't be read. */
 export function readSavedCosts(storage: ReadableStorage | null): CostsForm | null {
@@ -38,20 +38,14 @@ export function readSavedCosts(storage: ReadableStorage | null): CostsForm | nul
   }
 }
 
-/** Saves the costs form. A refused write (private mode, full storage) is ignored on purpose. */
-export function writeSavedCosts(storage: WritableStorage | null, form: CostsForm): void {
+/** Saves the costs form. Returns false when storage refuses (private mode, full storage). */
+export function writeSavedCosts(storage: WritableStorage | null, form: CostsForm): boolean {
+  if (!storage) return false;
   try {
-    storage?.setItem(SAVED_COSTS_KEY, JSON.stringify(form));
+    storage.setItem(SAVED_COSTS_KEY, JSON.stringify(form));
+    return true;
   } catch {
-    // The check still works this visit; the costs just won't be there next time.
-  }
-}
-
-/** Forgets the saved costs on this phone. */
-export function clearSavedCosts(storage: WritableStorage | null): void {
-  try {
-    storage?.removeItem(SAVED_COSTS_KEY);
-  } catch {
-    // Nothing to recover: if storage is blocked there is nothing saved either.
+    // The caller keeps the costs in memory instead, so this visit still works.
+    return false;
   }
 }

@@ -57,7 +57,6 @@ describe('calculateQuote', () => {
     expect(result.planned).toEqual({
       priceCents: 30_000,
       perManHourCents: 3_714,
-      marginPercent: expect.closeTo(18.24, 2),
       verdict: 'thin',
     });
   });
@@ -105,14 +104,21 @@ describe('calculateQuote', () => {
   });
 
   it('does not round a whole-cent break-even up by a cent from float error', () => {
-    const result = quote(
-      { ...COSTS, overhead: { ...COSTS.overhead, otherCents: 0, truckFuelCents: 0 } },
-      { ...JOB, hoursOnSite: 0.1, driveMinutes: 0, crewSize: 3, materialsCents: 0 },
-    );
-    // 0.1 h × 3 is 0.30000000000000004 in floating point.
-    const exact = 0.3 * (2_500 + 77_000 / ((40 * 52 * 2) / 12));
+    const zeroOverhead = {
+      truckFuelCents: 0,
+      insuranceCents: 0,
+      equipmentCents: 0,
+      phoneSoftwareCents: 0,
+      otherCents: 0,
+    };
 
-    expect(result.breakEvenCents).toBe(Math.ceil(exact - 1e-6));
+    // 0.4 h × 3 × $25 is 3000.0000000000005 cents in floating point; the true price is $30.00.
+    const result = quote(
+      { ...COSTS, overhead: zeroOverhead },
+      { ...JOB, hoursOnSite: 0.4, driveMinutes: 0, crewSize: 3, materialsCents: 0 },
+    );
+
+    expect(result.breakEvenCents).toBe(3_000);
   });
 
   it('leaves planned empty when there is no planned price', () => {
@@ -127,7 +133,9 @@ describe('calculateQuote', () => {
     expect(result.planned?.perManHourCents).toBe(-100);
     expect(result.planned?.verdict).toBe('below');
   });
+});
 
+describe('calculateQuote input guards', () => {
   it('refuses inputs that would divide by zero', () => {
     expect(calculateQuote({ ...COSTS, billableHoursPerWeek: 0 }, JOB).ok).toBe(false);
     expect(calculateQuote({ ...COSTS, crewSize: 0 }, JOB).ok).toBe(false);
@@ -137,11 +145,61 @@ describe('calculateQuote', () => {
   });
 
   it('refuses absurd or broken numbers', () => {
-    expect(calculateQuote({ ...COSTS, billableHoursPerWeek: 169 }, JOB).ok).toBe(false);
     expect(calculateQuote({ ...COSTS, payPerCrewHourCents: Number.NaN }, JOB).ok).toBe(false);
     expect(calculateQuote({ ...COSTS, payPerCrewHourCents: 25.5 }, JOB).ok).toBe(false);
     expect(calculateQuote(COSTS, { ...JOB, materialsCents: -1 }).ok).toBe(false);
     expect(calculateQuote(COSTS, { ...JOB, hoursOnSite: Infinity }).ok).toBe(false);
+  });
+
+  it('holds billable hours per week between 1 and 100', () => {
+    expect(calculateQuote({ ...COSTS, billableHoursPerWeek: 0.99 }, JOB).ok).toBe(false);
+    expect(calculateQuote({ ...COSTS, billableHoursPerWeek: 1 }, JOB).ok).toBe(true);
+    expect(calculateQuote({ ...COSTS, billableHoursPerWeek: 100 }, JOB).ok).toBe(true);
+    expect(calculateQuote({ ...COSTS, billableHoursPerWeek: 100.01 }, JOB).ok).toBe(false);
+  });
+
+  it('holds hours on site between 15 minutes and 500 hours', () => {
+    expect(calculateQuote(COSTS, { ...JOB, hoursOnSite: 0.24 }).ok).toBe(false);
+    expect(calculateQuote(COSTS, { ...JOB, hoursOnSite: 0.25 }).ok).toBe(true);
+    expect(calculateQuote(COSTS, { ...JOB, hoursOnSite: 500 }).ok).toBe(true);
+    expect(calculateQuote(COSTS, { ...JOB, hoursOnSite: 500.01 }).ok).toBe(false);
+  });
+
+  it('holds the target margin between 0% and 90%', () => {
+    expect(calculateQuote({ ...COSTS, marginPercent: 90 }, JOB).ok).toBe(true);
+    expect(calculateQuote({ ...COSTS, marginPercent: 90.01 }, JOB).ok).toBe(false);
+    expect(calculateQuote({ ...COSTS, marginPercent: -0.01 }, JOB).ok).toBe(false);
+  });
+
+  it('keeps every price a whole, safe number of cents at the largest allowed inputs', () => {
+    const maxLine = 10_000_000;
+    const result = quote(
+      {
+        ...COSTS,
+        overhead: {
+          truckFuelCents: maxLine,
+          insuranceCents: maxLine,
+          equipmentCents: maxLine,
+          phoneSoftwareCents: maxLine,
+          otherCents: maxLine,
+        },
+        payPerCrewHourCents: 50_000,
+        billableHoursPerWeek: 1,
+        crewSize: 1,
+        marginPercent: 90,
+      },
+      {
+        hoursOnSite: 500,
+        crewSize: 25,
+        driveMinutes: 600,
+        materialsCents: 100_000_000,
+        plannedPriceCents: 100_000_000,
+      },
+    );
+
+    for (const cents of [result.breakEvenCents, result.targetPriceCents]) {
+      expect(Number.isSafeInteger(cents)).toBe(true);
+    }
   });
 
   it('explains a refusal in plain words', () => {

@@ -89,8 +89,23 @@ test('a missing number is pointed out next to its field', async ({ page }) => {
   await page.getByRole('button', { name: 'Save and price a job' }).click();
 
   await expect(page.getByLabel('Pay per crew hour')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Pay per crew hour')).toBeFocused();
   await expect(page.getByText('Enter pay per crew hour in dollars.')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your costs');
+});
+
+test('job numbers survive a trip to change the costs', async ({ page }) => {
+  await page.goto('/check');
+  await fillCosts(page);
+  await page.getByRole('button', { name: 'Save and price a job' }).click();
+  await page.getByLabel('Hours on site').fill('4');
+
+  await page.getByRole('button', { name: 'Change your costs' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your costs');
+  await expect(page.getByLabel('Pay per crew hour')).toHaveValue('25');
+  await page.getByRole('button', { name: 'Save and price a job' }).click();
+
+  await expect(page.getByLabel('Hours on site')).toHaveValue('4');
 });
 
 test('the tool fits a 320px-wide phone with no sideways scroll', async ({ page }) => {

@@ -45,6 +45,17 @@ describe('toCents', () => {
     expect(toCents('1.234')).toBeNaN();
     expect(toCents('1e5')).toBeNaN();
   });
+
+  it('accepts commas only as thousands separators', () => {
+    expect(toCents('1,250')).toBe(125_000);
+    expect(toCents('12,345,678.90')).toBe(1_234_567_890);
+    expect(toCents('12,50')).toBeNaN();
+    expect(toCents('1,2,3')).toBeNaN();
+  });
+
+  it('accepts a trailing decimal point from a phone keypad', () => {
+    expect(toCents('25.')).toBe(2_500);
+  });
 });
 
 describe('parseCostsForm', () => {
@@ -104,7 +115,7 @@ describe('parseCostsForm', () => {
     expect(result.error).toEqual({
       other: 'Enter other costs in dollars.',
       payPerHour: 'Enter pay per crew hour in dollars.',
-      hoursPerWeek: 'Billable hours per week must be more than 0.',
+      hoursPerWeek: 'Billable hours per week must be at least 1.',
       crewSize: 'Usual crew size must be a whole number.',
       marginPercent: "Target margin can't be over 90%.",
     });
@@ -143,6 +154,19 @@ describe('parseJobForm', () => {
         plannedPriceCents: undefined,
       },
     });
+  });
+
+  it('refuses a comma used as a decimal point in hours', () => {
+    const result = parseJobForm({ ...JOB_FORM, hoursOnSite: '2,5' });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.hoursOnSite).toBe('Enter the hours on site.');
+  });
+
+  it('accepts a trailing decimal point in hours', () => {
+    const result = parseJobForm({ ...JOB_FORM, hoursOnSite: '3.' });
+
+    expect(result.ok && result.value.hoursOnSite).toBe(3);
   });
 
   it('accepts half hours on site', () => {

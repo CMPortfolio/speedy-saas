@@ -12,9 +12,11 @@ export type Trade = (typeof TRADES)[number];
 export const LIMITS = {
   overheadLineCents: 10_000_000, // $100,000 a month on one line
   payPerHourCents: 50_000, // $500 an hour
+  minHoursPerWeek: 1,
   hoursPerWeek: 100,
   crewSize: 25,
   marginPercent: 90,
+  minHoursOnSite: 0.25, // 15 minutes
   hoursOnSite: 500,
   driveMinutes: 600, // 10 hours round trip
   materialsCents: 100_000_000, // $1,000,000
@@ -43,7 +45,7 @@ export const costsSchema = z.object({
   }),
   billableHoursPerWeek: z
     .number({ error: 'Enter your billable hours per week.' })
-    .positive({ error: 'Billable hours per week must be more than 0.' })
+    .min(LIMITS.minHoursPerWeek, { error: 'Billable hours per week must be at least 1.' })
     .max(LIMITS.hoursPerWeek, {
       error: `Billable hours per week can't be over ${LIMITS.hoursPerWeek}.`,
     }),
@@ -58,7 +60,7 @@ export const costsSchema = z.object({
 export const jobSchema = z.object({
   hoursOnSite: z
     .number({ error: 'Enter the hours on site.' })
-    .positive({ error: 'Hours on site must be more than 0.' })
+    .min(LIMITS.minHoursOnSite, { error: 'Hours on site must be at least 0.25 (15 minutes).' })
     .max(LIMITS.hoursOnSite, { error: `Hours on site can't be over ${LIMITS.hoursOnSite}.` }),
   crewSize: crewSizeSchema('Crew size'),
   driveMinutes: z

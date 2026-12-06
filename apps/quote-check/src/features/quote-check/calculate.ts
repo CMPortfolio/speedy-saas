@@ -11,8 +11,6 @@ export interface PlannedPrice {
   priceCents: number;
   /** (planned price − materials) ÷ job man-hours, rounded to the cent. Negative if materials eat it. */
   perManHourCents: number;
-  /** Share of the planned price left after the break-even, in percent. Negative when below. */
-  marginPercent: number;
   verdict: Verdict;
 }
 
@@ -64,6 +62,12 @@ export function calculateQuote(costs: Costs, job: Job): Result<QuoteResult> {
   const breakEvenWithMoreOverheadCents = roundUp(
     jobManHours * costPerManHour(overheadCents * OVERHEAD_STRESS_FACTOR) + j.materialsCents,
   );
+  // Backstop: the schema limits keep prices far below this, but never show a rounded-off number.
+  if (
+    ![breakEvenCents, targetPriceCents, breakEvenWithMoreOverheadCents].every(Number.isSafeInteger)
+  ) {
+    return invalid('Those numbers are too large to price. Check them.');
+  }
 
   return ok({
     billableManHoursPerMonth,
@@ -121,7 +125,6 @@ function plannedPrice(input: {
   return {
     priceCents: input.priceCents,
     perManHourCents: Math.round((input.priceCents - input.materialsCents) / input.jobManHours),
-    marginPercent: ((input.priceCents - input.breakEvenCents) / input.priceCents) * 100,
     verdict: verdictFor({
       plannedCents: input.priceCents,
       breakEvenCents: input.breakEvenCents,

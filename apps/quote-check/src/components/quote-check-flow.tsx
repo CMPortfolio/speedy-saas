@@ -8,7 +8,7 @@ import { Eyebrow } from '@speedy/ui/eyebrow';
 import { calculateQuote } from '@/features/quote-check/calculate';
 import type { QuoteResult } from '@/features/quote-check/calculate';
 import { DEFAULT_COSTS_FORM, parseCostsForm } from '@/features/quote-check/parse-form';
-import type { CostsForm } from '@/features/quote-check/parse-form';
+import type { CostsForm, FieldErrors, JobForm } from '@/features/quote-check/parse-form';
 import type { Costs, Job } from '@/features/quote-check/schemas';
 import { useSavedCosts } from '@/hooks/use-saved-costs';
 
@@ -34,11 +34,14 @@ const TITLES: Record<View['step'], { eyebrow: string; title: string }> = {
 export function QuoteCheckFlow() {
   const [saved, saveCosts, isLoaded] = useSavedCosts();
   const [chosen, setChosen] = useState<View | null>(null);
-  const [jobKey, setJobKey] = useState(0);
+  // null until the owner types, so the crew size follows their usual crew from the costs.
+  const [jobForm, setJobForm] = useState<JobForm | null>(null);
+  const [costsErrors, setCostsErrors] = useState<FieldErrors<CostsForm>>({});
   const [error, setError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const view: View = chosen ?? (saved ? { step: 'job' } : { step: 'costs' });
   const costsForm: CostsForm = saved ?? DEFAULT_COSTS_FORM;
+  const hasCostsErrors = Object.keys(costsErrors).length > 0;
 
   const go = (next: View) => {
     setChosen(next);
@@ -51,18 +54,22 @@ export function QuoteCheckFlow() {
   };
   const handleSaveCosts = (form: CostsForm) => {
     saveCosts(form);
+    setCostsErrors({});
     go({ step: 'job' });
   };
   const handleCheck = (job: Job) => {
     const costs = parseCostsForm(costsForm);
-    if (!costs.ok) return go({ step: 'costs' });
+    if (!costs.ok) {
+      setCostsErrors(costs.error);
+      return go({ step: 'costs' });
+    }
     const result = calculateQuote(costs.value, job);
     if (!result.ok) return setError(result.error.message);
     // TODO(naples-ai): send a "check completed" PostHog event here (trade, verdict, no dollar amounts) — https://app.clickup.com/t/1dfc7p9y9j5
     go({ step: 'result', costs: costs.value, job, result: result.value });
   };
   const handleCheckAnother = () => {
-    setJobKey(jobKey + 1);
+    setJobForm(null);
     go({ step: 'job' });
   };
   const handleEditCosts = () => go({ step: 'costs' });
@@ -78,12 +85,17 @@ export function QuoteCheckFlow() {
         </h1>
       </div>
       {error ? <Alert tone="error">{error}</Alert> : null}
-      {view.step === 'costs' ? <CostsStep initial={costsForm} onSave={handleSaveCosts} /> : null}
+      {view.step === 'costs' && hasCostsErrors ? (
+        <Alert tone="error">One of your saved costs needs a fix. It is marked below.</Alert>
+      ) : null}
+      {view.step === 'costs' ? (
+        <CostsStep initial={costsForm} initialErrors={costsErrors} onSave={handleSaveCosts} />
+      ) : null}
       {view.step === 'job' ? (
         <JobStep
-          key={jobKey}
           trade={costsForm.trade}
-          defaultCrewSize={costsForm.crewSize}
+          form={jobForm ?? emptyJobForm(costsForm.crewSize)}
+          onFormChange={setJobForm}
           onCheck={handleCheck}
           onEditCosts={handleEditCosts}
         />
@@ -99,4 +111,8 @@ export function QuoteCheckFlow() {
       ) : null}
     </div>
   );
+}
+
+function emptyJobForm(crewSize: string): JobForm {
+  return { hoursOnSite: '', crewSize, driveMinutes: '', materials: '', plannedPrice: '' };
 }

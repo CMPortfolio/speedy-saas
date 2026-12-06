@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 
 import { Button } from '@speedy/ui/button';
@@ -11,9 +11,13 @@ import type { FieldErrors, JobForm } from '@/features/quote-check/parse-form';
 import type { Job, Trade } from '@/features/quote-check/schemas';
 import { TRADE_COPY } from '@/features/quote-check/trades';
 
+import { focusFirstInvalid } from './focus-first-invalid';
+
 type JobStepProps = {
   trade: Trade;
-  defaultCrewSize: string;
+  /** Kept by the flow, so typed numbers survive a trip to "Change your costs". */
+  form: JobForm;
+  onFormChange: (form: JobForm) => void;
   onCheck: (job: Job) => void;
   onEditCosts: () => void;
 };
@@ -22,28 +26,23 @@ const DECIMAL_INPUT = { type: 'text', inputMode: 'decimal', autoComplete: 'off' 
 const COUNT_INPUT = { type: 'text', inputMode: 'numeric', autoComplete: 'off' } as const;
 
 /** "This job": about 20 seconds once the costs are saved. */
-export function JobStep({ trade, defaultCrewSize, onCheck, onEditCosts }: JobStepProps) {
-  const [form, setForm] = useState<JobForm>({
-    hoursOnSite: '',
-    crewSize: defaultCrewSize,
-    driveMinutes: '',
-    materials: '',
-    plannedPrice: '',
-  });
+export function JobStep({ trade, form, onFormChange, onCheck, onEditCosts }: JobStepProps) {
   const [errors, setErrors] = useState<FieldErrors<JobForm>>({});
+  const formRef = useRef<HTMLFormElement>(null);
   const copy = TRADE_COPY[trade];
 
   const handleChange = (key: keyof JobForm) => (event: ChangeEvent<HTMLInputElement>) =>
-    setForm({ ...form, [key]: event.target.value });
+    onFormChange({ ...form, [key]: event.target.value });
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const parsed = parseJobForm(form);
     setErrors(parsed.ok ? {} : parsed.error);
-    if (parsed.ok) onCheck(parsed.value);
+    if (parsed.ok) return onCheck(parsed.value);
+    focusFirstInvalid(formRef.current);
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-4">
+    <form ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-4">
       <p className="text-base text-ink-2">
         The job you are about to price, like {copy.jobExample}.
       </p>

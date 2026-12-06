@@ -29,7 +29,7 @@ const TITLES: Record<View['step'], { eyebrow: string; title: string }> = {
 
 /**
  * The whole check on one screen at a time: costs (once, remembered on this phone), the job,
- * the result. Nothing leaves the phone. With costs already saved it opens on the job.
+ * the result. Nothing leaves the phone. With valid costs saved it opens on the job.
  */
 export function QuoteCheckFlow() {
   const [saved, saveCosts, isLoaded] = useSavedCosts();
@@ -55,7 +55,8 @@ export function QuoteCheckFlow() {
   };
   const handleSaveCosts = (form: CostsForm) => {
     saveCosts(form);
-    // A job crew size the owner never changed follows the new usual crew.
+    // A job crew size still equal to the old usual crew (untouched, or typed the same) follows
+    // the new usual crew.
     if (jobForm?.crewSize === costsForm.crewSize)
       setJobForm({ ...jobForm, crewSize: form.crewSize });
     go({ step: 'job' });

@@ -157,6 +157,13 @@ describe('parseJobForm', () => {
     });
   });
 
+  it('says to use a point for cents on the costs form too, with a dollar sign and spaces', () => {
+    const result = parseCostsForm({ ...COSTS_FORM, payPerHour: '$ 12,50' });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.payPerHour).toBe('Use a point for cents, like 12.50.');
+  });
+
   it('says to use a point for cents when a comma is used that way', () => {
     const result = parseJobForm({ ...JOB_FORM, materials: '12,50' });
 

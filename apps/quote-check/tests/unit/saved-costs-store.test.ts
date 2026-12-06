@@ -76,6 +76,30 @@ describe('saved costs store', () => {
     expect(store.getSnapshot()).toBeNull();
   });
 
+  it('drops the memory copy once a later save reaches storage', () => {
+    const storage = workingStorage();
+    let isRefusing = true;
+    const store = createSavedCostsStore(() => (isRefusing ? refusingStorage() : storage));
+    store.save(FORM);
+
+    isRefusing = false;
+    store.save(FORM);
+    storage.map.delete(SAVED_COSTS_KEY);
+
+    expect(store.getSnapshot()).toBeNull();
+  });
+
+  it('reads as nothing saved when storage throws on read', () => {
+    const store = createSavedCostsStore(() => ({
+      getItem: () => {
+        throw new Error('SecurityError');
+      },
+      setItem: () => undefined,
+    }));
+
+    expect(store.getSnapshot()).toBeNull();
+  });
+
   it('stops telling a listener once it unsubscribes', () => {
     const store = createSavedCostsStore(workingStorage);
     const listener = vi.fn();

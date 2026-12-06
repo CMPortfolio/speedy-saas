@@ -47,7 +47,7 @@ export const DEFAULT_COSTS_FORM: CostsForm = {
 // A trailing point ("25.") is fine: phone keypads leave one easily.
 const DOLLARS = /^(([1-9]\d{0,2}(,\d{3})+|\d+)(\.\d{0,2})?|\.\d{1,2})$/;
 // "12,50": a comma where a point for cents was meant (common on phones set to other regions).
-const COMMA_CENTS = /^\$?\d+,\d{1,2}$/;
+const COMMA_CENTS = /^\d+,\d{1,2}$/;
 const COMMA_CENTS_MESSAGE = 'Use a point for cents, like 12.50.';
 const DECIMAL = /^(\d+(\.\d*)?|\.\d+)$/;
 
@@ -66,13 +66,15 @@ const COSTS_FIELDS: Record<string, keyof CostsForm> = {
 };
 
 // Fields typed in dollars: the only ones where "12,50" means cents.
-const MONEY_FIELDS: ReadonlySet<string> = new Set([
+const COSTS_MONEY_FIELDS: ReadonlySet<keyof CostsForm> = new Set<keyof CostsForm>([
   'truckFuel',
   'insurance',
   'equipment',
   'phoneSoftware',
   'other',
   'payPerHour',
+]);
+const JOB_MONEY_FIELDS: ReadonlySet<keyof JobForm> = new Set<keyof JobForm>([
   'materials',
   'plannedPrice',
 ]);
@@ -108,7 +110,16 @@ export function parseCostsForm(form: CostsForm): Result<Costs, FieldErrors<Costs
     marginPercent: toNumber(form.marginPercent.replace('%', '')),
     trade: form.trade,
   });
-  return parsed.success ? ok(parsed.data) : err(fieldErrors(parsed.error, COSTS_FIELDS, form));
+  return parsed.success
+    ? ok(parsed.data)
+    : err(
+        fieldErrors({
+          error: parsed.error,
+          fields: COSTS_FIELDS,
+          moneyFields: COSTS_MONEY_FIELDS,
+          form,
+        }),
+      );
 }
 
 /** Checks the job form. Blank drive and materials mean 0; a blank price means "no price yet". */
@@ -120,7 +131,16 @@ export function parseJobForm(form: JobForm): Result<Job, FieldErrors<JobForm>> {
     materialsCents: centsOr(form.materials, 0),
     plannedPriceCents: centsOr(form.plannedPrice, undefined),
   });
-  return parsed.success ? ok(parsed.data) : err(fieldErrors(parsed.error, JOB_FIELDS, form));
+  return parsed.success
+    ? ok(parsed.data)
+    : err(
+        fieldErrors({
+          error: parsed.error,
+          fields: JOB_FIELDS,
+          moneyFields: JOB_MONEY_FIELDS,
+          form,
+        }),
+      );
 }
 
 function centsOr<T extends number | undefined>(text: string, blank: T): number | T {
@@ -136,21 +156,22 @@ function isBlank(text: string): boolean {
   return text.trim() === '';
 }
 
-function fieldErrors<Form extends object>(
-  error: z.ZodError,
-  fields: Record<string, keyof Form>,
-  form: Form,
-): FieldErrors<Form> {
+function fieldErrors<Form extends object>(input: {
+  error: z.ZodError;
+  fields: Record<string, keyof Form>;
+  moneyFields: ReadonlySet<keyof Form>;
+  form: Form;
+}): FieldErrors<Form> {
   const errors: FieldErrors<Form> = {};
-  for (const issue of error.issues) {
-    const field = fields[issue.path.join('.')];
+  for (const issue of input.error.issues) {
+    const field = input.fields[issue.path.join('.')];
     if (field === undefined || errors[field] !== undefined) continue;
-    const typed = form[field];
-    const isCommaCents =
-      MONEY_FIELDS.has(String(field)) &&
-      typeof typed === 'string' &&
-      COMMA_CENTS.test(typed.trim());
-    errors[field] = isCommaCents ? COMMA_CENTS_MESSAGE : issue.message;
+    const isCommaCentsMoney = input.moneyFields.has(field) && isCommaCents(input.form[field]);
+    errors[field] = isCommaCentsMoney ? COMMA_CENTS_MESSAGE : issue.message;
   }
   return errors;
+}
+
+function isCommaCents(typed: unknown): boolean {
+  return typeof typed === 'string' && COMMA_CENTS.test(typed.replace(/[$\s]/g, ''));
 }

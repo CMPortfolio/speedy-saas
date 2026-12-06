@@ -1,6 +1,8 @@
 -- Minimal stand-in for the parts of a Supabase database that the migrations and RLS tests
 -- depend on, so they can run against a plain Postgres (CI service container, local Docker).
--- Every statement is a no-op on a real Supabase database (supabase start or hosted).
+-- Every statement is a no-op on a real Supabase database (supabase start or hosted), except the
+-- last one, which grants anon and authenticated on new public tables exactly as hosted Supabase
+-- already does, so the test database behaves like production. It is never run against hosted.
 do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then

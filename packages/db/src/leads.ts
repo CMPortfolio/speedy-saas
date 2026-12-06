@@ -7,7 +7,8 @@ export type LeadsClient = SupabaseClient<Database>;
 
 export type EmailLeadRow = { email: string; toolSlug: string; source: string };
 
-export type SaveEmailLeadOutcome = 'saved' | 'duplicate' | 'error';
+export type SaveEmailLeadOutcome =
+  { status: 'saved' } | { status: 'duplicate' } | { status: 'error'; code: string };
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -22,6 +23,8 @@ export const saveEmailLead = async (
   const { error } = await client
     .from('email_leads')
     .insert({ email: lead.email, tool_slug: lead.toolSlug, source: lead.source });
-  if (!error) return 'saved';
-  return error.code === UNIQUE_VIOLATION ? 'duplicate' : 'error';
+  if (!error) return { status: 'saved' };
+  if (error.code === UNIQUE_VIOLATION) return { status: 'duplicate' };
+  // The code only: the message and details of a failed insert can quote the row (the email).
+  return { status: 'error', code: error.code };
 };

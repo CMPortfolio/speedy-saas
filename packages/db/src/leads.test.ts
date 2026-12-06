@@ -16,7 +16,7 @@ describe('saveEmailLead', () => {
 
     const outcome = await saveEmailLead(client, LEAD);
 
-    expect(outcome).toBe('saved');
+    expect(outcome).toEqual({ status: 'saved' });
     expect(from).toHaveBeenCalledWith('email_leads');
     expect(insert).toHaveBeenCalledWith({
       email: 'owner@resend.dev',
@@ -28,12 +28,12 @@ describe('saveEmailLead', () => {
   it('reports a duplicate when the email is already on this tool list', async () => {
     const { client } = fakeClient({ code: '23505', message: 'duplicate key' });
 
-    expect(await saveEmailLead(client, LEAD)).toBe('duplicate');
+    expect(await saveEmailLead(client, LEAD)).toEqual({ status: 'duplicate' });
   });
 
   it('reports an error for anything else', async () => {
     const { client } = fakeClient({ code: '42501', message: 'permission denied' });
 
-    expect(await saveEmailLead(client, LEAD)).toBe('error');
+    expect(await saveEmailLead(client, LEAD)).toEqual({ status: 'error', code: '42501' });
   });
 });

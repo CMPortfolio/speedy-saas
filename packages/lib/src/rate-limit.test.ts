@@ -42,4 +42,15 @@ describe('createRateLimiter', () => {
 
     expect(limiter.size()).toBe(1);
   });
+
+  it('refuses new keys once it tracks the most it may, so memory stays bounded', () => {
+    const limiter = createRateLimiter({ limit: 5, windowMs: WINDOW_MS, maxKeys: 2, now: () => 0 });
+    limiter.take('a');
+    limiter.take('b');
+
+    const results = [limiter.take('c'), limiter.take('a')];
+
+    expect(results).toEqual([false, true]);
+    expect(limiter.size()).toBe(2);
+  });
 });

@@ -9,7 +9,7 @@ export const EMAIL_LEAD_SOURCES = ['after-first-use'] as const;
 export type EmailLeadSource = (typeof EMAIL_LEAD_SOURCES)[number];
 
 /** The hidden field a person never sees. A bot that fills every field fills this one too. */
-export const HONEYPOT_FIELD = 'company';
+export const HONEYPOT_FIELD = 'hp_leave_blank';
 
 export const MAX_EMAIL_LENGTH = 254;
 

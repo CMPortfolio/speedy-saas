@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { EMAIL_LEAD_MESSAGES, isHoneypotFilled, parseEmailLead } from './email-lead';
+import {
+  EMAIL_LEAD_MESSAGES,
+  HONEYPOT_FIELD,
+  isHoneypotFilled,
+  parseEmailLead,
+} from './email-lead';
 
 describe('parseEmailLead', () => {
   it('accepts a plain email and lowercases and trims it', () => {
@@ -53,11 +58,11 @@ describe('parseEmailLead', () => {
 describe('isHoneypotFilled', () => {
   it('is false when the hidden field is missing or empty', () => {
     expect(isHoneypotFilled({ email: 'owner@resend.dev' })).toBe(false);
-    expect(isHoneypotFilled({ email: 'owner@resend.dev', company: '' })).toBe(false);
+    expect(isHoneypotFilled({ email: 'owner@resend.dev', [HONEYPOT_FIELD]: '' })).toBe(false);
   });
 
   it('is true when a bot filled the hidden field', () => {
-    expect(isHoneypotFilled({ email: 'owner@resend.dev', company: 'Acme' })).toBe(true);
+    expect(isHoneypotFilled({ email: 'owner@resend.dev', [HONEYPOT_FIELD]: 'Acme' })).toBe(true);
   });
 
   it('is false for a body that is not an object', () => {

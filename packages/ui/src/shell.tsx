@@ -12,8 +12,16 @@ export interface AppShellProps {
   headerRight?: ReactNode;
   children: ReactNode;
   /**
-   * Optional side content, usually `<OtherToolsPanel currentSlug="..." />`. It renders after
-   * `main`: below the main action on a phone, a side column from `lg`.
+   * Optional content after `main`, usually `<OtherToolsPanel currentSlug="..." />`. It sits
+   * below the main action in the same centred phone-width column as `main` and the header, at
+   * every screen width, so nothing shifts sideways on a wide screen.
+   *
+   * Rule: pass `aside` only on screens the OWNER uses inside the tool. Never on screens a
+   * customer of the owner opens (for example Job Photos' `/j/[slug]` share page and its PIN
+   * gate), on sign-in, or on not-found pages. Apps do this with a `(tool)` route group whose
+   * layout passes `aside`, a layout without it on each other top-level segment (`j/`, `sign-in/`)
+   * and in `not-found.tsx`, and a root layout that holds only html, body and fonts. Keep segments
+   * with their own `opengraph-image` out of route groups: Next adds a hash to those image URLs.
    */
   aside?: ReactNode;
   /** Usually `<NaplesFooter currentSlug="..." />`. */
@@ -24,7 +32,7 @@ export interface AppShellProps {
 /**
  * Mobile-first page frame for every tool: a white header with the Naples AI mark and the tool
  * name (64px tall on a phone, 72px from `sm`), a centred `main` that stays at phone width
- * (`max-w-screen-sm`) and a footer slot. Render it once in the root layout.
+ * (`max-w-screen-sm`) and a footer slot. Render it once per route-group layout (see `aside`).
  */
 export function AppShell({
   toolName,
@@ -69,11 +77,11 @@ export function AppShell({
         </div>
       </header>
       {aside ? (
-        <div className="mx-auto flex w-full max-w-screen-sm flex-1 flex-col gap-8 px-4 py-8 lg:max-w-5xl lg:flex-row lg:items-start">
-          <main id="main" className="w-full min-w-0 flex-1 lg:max-w-screen-sm">
+        <div className="flex w-full flex-1 flex-col">
+          <main id="main" className="mx-auto w-full max-w-screen-sm px-4 py-8">
             {children}
           </main>
-          <div className="w-full lg:sticky lg:top-24 lg:w-80 lg:shrink-0">{aside}</div>
+          <div className="mx-auto w-full max-w-screen-sm px-4 pb-8">{aside}</div>
         </div>
       ) : (
         <main id="main" className="mx-auto w-full max-w-screen-sm flex-1 px-4 py-8">

@@ -18,7 +18,8 @@ const HEADING_ID = 'other-tools-heading';
  * "Is this a problem you face?" followed by every other live Speedy SaaS tool as its one-line
  * problem and a link, plus a link back to Naples AI. Driven by the registry, so a new live tool
  * shows up everywhere. Renders nothing when there is no other live tool. Pass it to
- * `AppShell`'s `aside` slot so it sits below the main action on a phone.
+ * `AppShell`'s `aside` slot, on owner screens only (never on a customer-facing page, sign-in or
+ * not-found; see `AppShell`), so it sits below the main action.
  */
 export function OtherToolsPanel({ currentSlug, tools = TOOLS, className }: OtherToolsPanelProps) {
   const others = selectSpeedyTools(tools, currentSlug);

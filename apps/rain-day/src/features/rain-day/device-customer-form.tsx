@@ -11,7 +11,7 @@ import type { AcceptedRow, RowValidators } from '@speedy/ui/csv';
 
 import { parseWeekday, SERVICE_DAY_OPTIONS, weekdayName, type ServiceDay } from '@/lib/weekday';
 
-import type { NewDeviceCustomer } from './device-customers';
+import { MAX_NAME_LENGTH, type NewDeviceCustomer } from './device-customers';
 
 type Phone = NonNullable<ReturnType<typeof normalizeUsPhone>>;
 
@@ -42,7 +42,7 @@ export const DeviceCustomerForm = ({
     () => ({
       phone: (value: string) => (isUsDomesticPhone(value) ? normalizeUsPhone(value) : null),
       day: parseWeekday,
-      existingPhones: new Set(existingPhones as Phone[]),
+      existingPhones: new Set(existingPhones.map(normalizeUsPhone).filter(isPhone)),
     }),
     [existingPhones],
   );
@@ -61,7 +61,13 @@ export const DeviceCustomerForm = ({
   };
 
   const handlePasted = (rows: AcceptedRow<Phone, ServiceDay>[]) => {
-    onAdd(rows.map((row) => ({ name: row.name, phone: row.phone, day: row.day })));
+    onAdd(
+      rows.map((row) => ({
+        name: row.name.slice(0, MAX_NAME_LENGTH),
+        phone: row.phone,
+        day: row.day,
+      })),
+    );
     setPasted('');
   };
 
@@ -70,6 +76,7 @@ export const DeviceCustomerForm = ({
       <form className="flex flex-col gap-3" noValidate onSubmit={handleAdd}>
         <Input
           label="Customer name"
+          maxLength={MAX_NAME_LENGTH}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
@@ -119,3 +126,5 @@ export const DeviceCustomerForm = ({
     </div>
   );
 };
+
+const isPhone = (phone: Phone | null): phone is Phone => phone !== null;

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addDeviceCustomers,
   customersForDay,
+  forgetDeviceCustomers,
   parseDeviceCustomers,
   removeDeviceCustomer,
   toImportLines,
@@ -15,6 +16,18 @@ const PAT: DeviceCustomer = { id: 'b', name: 'Pat Ruiz', phone: '+12395551101', 
 describe('parseDeviceCustomers', () => {
   it('reads a saved list', () => {
     expect(parseDeviceCustomers(JSON.stringify([MARIA, PAT]))).toEqual([MARIA, PAT]);
+  });
+
+  it('keeps the good entries when one saved entry is broken', () => {
+    const raw = JSON.stringify([MARIA, { name: 'x', phone: '1', day: 9 }, PAT]);
+
+    expect(parseDeviceCustomers(raw)).toEqual([MARIA, PAT]);
+  });
+
+  it('shortens a name that is too long instead of losing the customer', () => {
+    const raw = JSON.stringify([{ ...MARIA, name: 'M'.repeat(200) }]);
+
+    expect(parseDeviceCustomers(raw)[0]?.name).toHaveLength(120);
   });
 
   it('starts empty for nothing saved, junk or the wrong shape', () => {
@@ -61,6 +74,12 @@ describe('customersForDay', () => {
     const toronto: DeviceCustomer = { id: 'c', name: 'Lee', phone: '+14165551234', day: 2 };
 
     expect(customersForDay([toronto], 2)[0]?.skip).toBe('non_us');
+  });
+});
+
+describe('forgetDeviceCustomers', () => {
+  it('drops the customers that are now saved to the account and keeps the rest', () => {
+    expect(forgetDeviceCustomers([MARIA, PAT], [MARIA.phone])).toEqual([PAT]);
   });
 });
 

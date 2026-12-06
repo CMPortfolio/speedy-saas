@@ -6,13 +6,19 @@ import { skipReason } from './plan';
 
 import type { FormCustomer } from './rain-day-form';
 
+export const MAX_NAME_LENGTH = 120;
+
 /**
  * The customer list of an owner who has not signed in. It lives in localStorage on their phone
  * only: the repo rule is that customer names and numbers reach our servers only behind sign-in.
  */
 const deviceCustomerSchema = z.object({
   id: z.string().min(1),
-  name: z.string().trim().min(1).max(120),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .transform((name) => name.slice(0, MAX_NAME_LENGTH)),
   phone: z.string().regex(/^\+[1-9]\d{6,14}$/),
   day: z.number().int().min(0).max(6),
 });
@@ -25,12 +31,19 @@ export const DEVICE_CUSTOMERS_KEY = 'rain-day:device-customers';
 
 const NO_OPT_OUTS: ReadonlySet<string> = new Set();
 
-/** Read the saved list; anything malformed starts an empty list. */
+/**
+ * Read the saved list entry by entry: a broken entry is dropped on its own, so one bad row never
+ * empties the owner's only copy of the list. Junk that is not a list starts an empty list.
+ */
 export const parseDeviceCustomers = (raw: string | null): DeviceCustomer[] => {
   if (!raw) return [];
   try {
-    const parsed = z.array(deviceCustomerSchema).safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : [];
+    const entries = z.array(z.unknown()).safeParse(JSON.parse(raw));
+    if (!entries.success) return [];
+    return entries.data.flatMap((entry) => {
+      const parsed = deviceCustomerSchema.safeParse(entry);
+      return parsed.success ? [parsed.data] : [];
+    });
   } catch {
     return [];
   }
@@ -70,6 +83,15 @@ export const customersForDay = (
       phone: customer.phone,
       skip: skipReason(customer, NO_OPT_OUTS),
     }));
+
+/** Drop the customers whose numbers are now saved to the owner's account. */
+export const forgetDeviceCustomers = (
+  current: readonly DeviceCustomer[],
+  savedPhones: readonly string[],
+): DeviceCustomer[] => {
+  const saved = new Set(savedPhones);
+  return current.filter((customer) => !saved.has(customer.phone));
+};
 
 /** The list as "Name, phone, Day" lines, the format the signed-in import box reads. */
 export const toImportLines = (customers: readonly DeviceCustomer[]): string =>

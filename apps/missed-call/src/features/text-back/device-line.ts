@@ -1,17 +1,22 @@
 import { z } from 'zod';
 
-import { defaultTemplate } from '../setup/schema';
+import { defaultTemplate, MAX_TEMPLATE } from '../setup/schema';
 
 import type { TemplateSource } from '../missed-calls/pick-template';
+
+export const MAX_BUSINESS_NAME = 120;
 
 /**
  * The business name and text for an owner who has not signed in. Kept in localStorage on their
  * phone only and never sent to us.
  */
 const deviceLineSchema = z.object({
-  businessName: z.string().max(120),
+  businessName: z.string().transform((name) => name.slice(0, MAX_BUSINESS_NAME)),
   /** Null until the owner writes their own text; the suggestion follows the business name. */
-  template: z.string().max(320).nullable(),
+  template: z
+    .string()
+    .transform((text) => text.slice(0, MAX_TEMPLATE))
+    .nullable(),
 });
 
 export type DeviceLine = z.infer<typeof deviceLineSchema>;

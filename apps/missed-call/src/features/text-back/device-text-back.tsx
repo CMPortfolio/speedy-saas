@@ -10,6 +10,7 @@ import { tool } from '../../../tool.config';
 import { TextArea, TextField } from '../setup/fields';
 import {
   DEVICE_LINE_KEY,
+  MAX_BUSINESS_NAME,
   deviceTemplateSource,
   parseDeviceLine,
   type DeviceLine,
@@ -27,7 +28,8 @@ const SIGN_IN_HREF = '/sign-in?next=/setup';
 export const DeviceTextBack = () => {
   const raw = useSyncExternalStore(subscribe, readRaw, () => null);
   const line = parseDeviceLine(raw);
-  const template = line.template ?? deviceTemplateSource(line).template;
+  // A blank text sends the suggestion, so the box shows the suggestion too.
+  const template = deviceTemplateSource(line).template;
 
   return (
     <div className="space-y-6">
@@ -44,6 +46,7 @@ export const DeviceTextBack = () => {
         value={line.businessName}
         onChange={(businessName) => saveLine({ ...line, businessName })}
         autoComplete="organization"
+        maxLength={MAX_BUSINESS_NAME}
         error={undefined}
       />
       <TextArea

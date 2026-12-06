@@ -62,6 +62,7 @@ export const DeviceRainDay = ({ from, to, today, day }: DeviceRainDayProps) => {
           Your customers on this phone ({customers.length})
         </h2>
         <DeviceCustomerForm
+          key={day}
           defaultDay={day}
           existingPhones={customers.map((customer) => customer.phone)}
           onAdd={(added) => saveCustomers(addDeviceCustomers(customers, added))}

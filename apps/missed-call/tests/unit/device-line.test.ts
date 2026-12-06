@@ -16,6 +16,15 @@ describe('parseDeviceLine', () => {
     });
   });
 
+  it('shortens a business name that is too long instead of forgetting the text', () => {
+    const raw = JSON.stringify({ businessName: 'B'.repeat(200), template: 'Hi there' });
+
+    const line = parseDeviceLine(raw);
+
+    expect(line.businessName).toHaveLength(120);
+    expect(line.template).toBe('Hi there');
+  });
+
   it('starts empty for nothing saved, junk or the wrong shape', () => {
     expect(parseDeviceLine(null)).toEqual(EMPTY_DEVICE_LINE);
     expect(parseDeviceLine('{oops')).toEqual(EMPTY_DEVICE_LINE);

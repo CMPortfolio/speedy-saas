@@ -9,7 +9,7 @@ import { CsvImport } from '@speedy/ui/csv-import';
 import type { AcceptedRow, RowValidators } from '@speedy/ui/csv';
 
 import { ContactsPickerButton, type PickedContact } from '@/components/contacts-picker-button';
-import { toImportLines } from '@/features/rain-day/device-customers';
+import { forgetDeviceCustomers, toImportLines } from '@/features/rain-day/device-customers';
 import { useDeviceCustomers } from '@/hooks/use-device-customers';
 import { parseWeekday, SERVICE_DAY_OPTIONS, weekdayName, type ServiceDay } from '@/lib/weekday';
 
@@ -29,7 +29,7 @@ export function ImportCustomers({ existingPhones }: { existingPhones: string[] }
   const [contactsDay, setContactsDay] = useState<ServiceDay>(1);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [deviceCustomers] = useDeviceCustomers();
+  const [deviceCustomers, saveDeviceCustomers] = useDeviceCustomers();
 
   const validators = useMemo<RowValidators<Phone, ServiceDay>>(
     () => ({
@@ -58,6 +58,13 @@ export function ImportCustomers({ existingPhones }: { existingPhones: string[] }
       rows.map((r) => ({ name: r.name, phone: r.phone, service_day: r.day, note: r.note })),
     );
     if (result.ok) {
+      // Saved to the account now: take them off this phone so a shared phone does not keep them.
+      saveDeviceCustomers(
+        forgetDeviceCustomers(
+          deviceCustomers,
+          rows.map((r) => r.phone),
+        ),
+      );
       router.push('/customers');
       return;
     }

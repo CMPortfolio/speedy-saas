@@ -2,10 +2,6 @@ import type { Metadata, Viewport } from 'next';
 import { Inter, Newsreader } from 'next/font/google';
 import type { ReactNode } from 'react';
 
-import { NaplesFooter } from '@speedy/ui/naples-footer';
-import { OtherToolsPanel } from '@speedy/ui/other-tools-panel';
-import { AppShell } from '@speedy/ui/shell';
-
 import { tool } from '../../tool.config';
 
 import './globals.css';
@@ -38,18 +34,15 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
+/**
+ * Only html, body and fonts. The page frame lives in the route groups: `(tool)` for the owner's
+ * screens (with the other-tools panel); `j/` (the customer's share link), `sign-in/` and
+ * `not-found.tsx` have their own layouts without it. See `AppShell`'s `aside` for the rule.
+ */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${newsreader.variable}`}>
-      <body>
-        <AppShell
-          toolName={tool.name}
-          aside={<OtherToolsPanel currentSlug={tool.slug} />}
-          footer={<NaplesFooter currentSlug={tool.slug} />}
-        >
-          {children}
-        </AppShell>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

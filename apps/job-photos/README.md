@@ -83,7 +83,7 @@ are never deleted.
 ## Definition of Done (from CLAUDE.md)
 
 - [x] Registry entry in `packages/registry` (status `live` only when the engineer says so)
-- [x] `<NaplesFooter />` in the root layout
+- [x] `<NaplesFooter />` on every screen, through `src/components/tool-shell.tsx`
 - [x] Landing page with title, description and Open Graph image
 - [x] This README opens with the scope line
 - [x] `.env.example` complete

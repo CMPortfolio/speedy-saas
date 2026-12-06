@@ -105,13 +105,23 @@ jobs:
           test -z "$(git status --porcelain)" || { git status --porcelain; exit 1; }
 
   e2e:
-    name: E2E and database tests (${{ matrix.app }}, local Supabase)
+    name: E2E${{ matrix.db && ' and database tests' || '' }} (${{ matrix.app }}${{ matrix.db && ', local Supabase' || '' }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        app: [job-photos, missed-call, rain-day, quote-check]
+        # db: the app has tables, so its leg boots the local Supabase stack and runs the
+        # database-backed tests. Quote Check has no database: its leg runs Playwright only.
+        include:
+          - app: job-photos
+            db: true
+          - app: missed-call
+            db: true
+          - app: rain-day
+            db: true
+          - app: quote-check
+            db: false
     env:
       # Runs against the local Supabase stack from packages/db/local (the same one developers use);
       # the demo keys are read from its docker-compose file below, not copied into this workflow.
@@ -128,9 +138,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Start the local Supabase stack and apply the migrations
+        if: matrix.db
         run: pnpm --filter @speedy/db db:local:up
 
       - name: Read the local demo keys
+        if: matrix.db
         run: |
           compose=packages/db/local/docker-compose.yml
           echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(grep -m1 'x-anon-key' $compose | awk '{print $3}')" >> "$GITHUB_ENV"
@@ -140,6 +152,7 @@ jobs:
         run: pnpm --filter @speedy/${{ matrix.app }} exec playwright install --with-deps chromium
 
       - name: Database-backed tests
+        if: matrix.db
         run: pnpm turbo run test --filter=@speedy/db --filter=@speedy/${{ matrix.app }}
 
       - name: E2E
@@ -157,5 +170,5 @@ jobs:
           retention-days: 7
 
       - name: Local Supabase logs
-        if: failure()
+        if: failure() && matrix.db
         run: docker compose -f packages/db/local/docker-compose.yml logs --tail=200

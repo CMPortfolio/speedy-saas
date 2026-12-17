@@ -51,7 +51,8 @@ export interface EventProps {
 export type Capture = <E extends keyof EventProps>(event: E, props?: EventProps[E]) => void;
 
 interface Analytics {
-  variant: Variant;
+  /** null until the `value-prop` flag is known; the headline shows a placeholder meanwhile. */
+  variant: Variant | null;
   capture: Capture;
 }
 
@@ -86,9 +87,10 @@ function start(key: string): void {
 }
 
 export function AnalyticsProvider({ children }: { children: ReactNode }) {
-  const [variant, setVariant] = useState<Variant>('A');
+  // Without a key there's no test: A is known at once, even in the server render.
+  const [variant, setVariant] = useState<Variant | null>(KEY ? null : 'A');
   const variantRef = useRef<Variant>('A');
-  const landingSent = useRef(false);
+  const settled = useRef(false);
 
   const capture = useCallback<Capture>((event, props) => {
     if (!KEY) return;
@@ -98,18 +100,19 @@ export function AnalyticsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!KEY) return;
     start(KEY);
-    const sendLanding = () => {
-      if (landingSent.current) return;
-      landingSent.current = true;
-      capture('landing_viewed');
-    };
-    const off = posthog.onFeatureFlags(() => {
-      const v = toVariant(posthog.getFeatureFlag(VALUE_PROP_FLAG));
+    // The first answer wins: the flag, or A after FLAG_WAIT_MS. A late flag never swaps the
+    // headline someone is already reading, and landing_viewed carries what they saw.
+    const settle = (v: Variant) => {
+      if (settled.current) return;
+      settled.current = true;
       variantRef.current = v;
       setVariant(v);
-      sendLanding();
-    });
-    const timer = setTimeout(sendLanding, FLAG_WAIT_MS);
+      capture('landing_viewed');
+    };
+    const off = posthog.onFeatureFlags(() =>
+      settle(toVariant(posthog.getFeatureFlag(VALUE_PROP_FLAG))),
+    );
+    const timer = setTimeout(() => settle('A'), FLAG_WAIT_MS);
     return () => {
       off();
       clearTimeout(timer);

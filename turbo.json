@@ -17,6 +17,7 @@
         "SMS_*",
         "TWILIO_*",
         "CRON_SECRET",
+        "ROUTE_*",
         "PORT"
       ]
     },
@@ -41,6 +42,7 @@
         "SMS_*",
         "ALLOW_FAKE_SMS",
         "TWILIO_*",
+        "ROUTE_*",
         "PLAYWRIGHT_*"
       ]
     },

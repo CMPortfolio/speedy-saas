@@ -23,7 +23,11 @@ export type TradeTag =
   | 'education'
   | 'general';
 
-export type ToolStatus = 'building' | 'live';
+/**
+ * `building`: not open to owners yet. `beta`: open to try at its URL but not promoted in the
+ * footer. `live`: shipping, set only when the engineer says so.
+ */
+export type ToolStatus = 'building' | 'beta' | 'live';
 
 export type ToolKind = 'tool' | 'website';
 
@@ -125,6 +129,16 @@ export const TOOLS: readonly Tool[] = [
     url: 'https://rain-day.naplesaiagency.com',
     tradeTags: ['lawn', 'pool', 'outdoor', 'home-services'],
     status: 'live',
+    kind: 'tool',
+  },
+  {
+    slug: 'route-planner',
+    name: 'Route Planner',
+    pitch: 'Paste your stops and get the fastest driving order, ready in Google Maps.',
+    // Beta since 2026-12-16 (team meeting). Not live until Chris says so.
+    url: 'https://route-planner.naplesaiagency.com',
+    tradeTags: ['home-services', 'plumbing', 'hvac', 'lawn', 'outdoor', 'scheduling'],
+    status: 'beta',
     kind: 'tool',
   },
   // new-tool: entries are added above this line. Keep this comment.

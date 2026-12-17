@@ -26,6 +26,10 @@ export default function PrivacyPage() {
           Nothing is stored. There’s no account and no database. Names from a spreadsheet never
           leave your phone. Addresses are not written to our logs.
         </p>
+        <p>
+          Your phone remembers your “Leaving at” time so it’s ready next time. That stays on your
+          phone. Job lengths are only used on your phone to work out your schedule.
+        </p>
       </section>
       <section className="space-y-2">
         <h2 className="text-2xl text-ink">Usage analytics</h2>

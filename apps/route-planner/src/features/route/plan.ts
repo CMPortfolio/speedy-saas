@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { cell, routeCost, solveRoute } from './held-karp';
 import { MAX_ADDRESS_LENGTH, MAX_STOPS } from './parse-stops';
+import { haversineMeters } from './providers/haversine';
 import type { Geocoder, Matrix, MatrixProvider, Place } from './providers/types';
 import type { Totals } from './savings';
 
@@ -11,6 +12,10 @@ import type { Totals } from './savings';
  * the injected providers, so tests never touch OpenStreetMap or OSRM.
  */
 export const NOT_FOUND_MESSAGE = "We couldn't find this address. Check it and try again.";
+/** A stop farther than this from the start is treated as a wrong match. */
+export const MAX_DISTANCE_METERS = 150 * 1609.344;
+/** Keep the typed order unless the best saves at least this much. */
+export const KEEP_TYPED_SECONDS = 60;
 export const BUSY_MESSAGE = 'Lots of routes are being planned right now. Try again in a minute.';
 
 const address = z.string().trim().min(1).max(MAX_ADDRESS_LENGTH);
@@ -93,21 +98,26 @@ async function geocodeAll(
   }
   const places = results.map((r) => (r.ok ? r.value : null));
   const missing = wanted.filter((_, i) => places[i] === null);
-  if (missing.length) {
-    const badIndexes = missing.flatMap((w) => (w.stopIndex === null ? [] : [w.stopIndex]));
-    const badStart = missing.some((w) => w.stopIndex === null);
-    return err({
-      code: 'not_found',
-      message: NOT_FOUND_MESSAGE,
-      badIndexes,
-      ...(badStart ? { badStart } : {}),
-    });
-  }
+  if (missing.length) return err(notFound(missing));
   const points = wanted.flatMap((w, i) => {
     const place = places[i];
     return place ? [{ ...place, stopIndex: w.stopIndex }] : [];
   });
-  return ok(points);
+  // A match far from the start is almost always the wrong place with the same street name.
+  const [origin] = points;
+  const far = points.filter((p) => origin && haversineMeters(origin, p) > MAX_DISTANCE_METERS);
+  return far.length ? err(notFound(far)) : ok(points);
+}
+
+function notFound(points: { stopIndex: number | null }[]): PlanError {
+  const badIndexes = points.flatMap((p) => (p.stopIndex === null ? [] : [p.stopIndex]));
+  const badStart = points.some((p) => p.stopIndex === null);
+  return {
+    code: 'not_found',
+    message: NOT_FOUND_MESSAGE,
+    badIndexes,
+    ...(badStart ? { badStart } : {}),
+  };
 }
 
 async function measure(
@@ -135,9 +145,12 @@ export async function planRoute(
   const points = resolved.value;
   const { matrix, estimated } = await measure(points, deps);
 
-  const { order } = solveRoute(matrix.seconds, { returnToStart: input.returnToStart });
+  const best = solveRoute(matrix.seconds, { returnToStart: input.returnToStart });
   const typed = points.map((_, i) => i);
   if (input.returnToStart && points.length > 1) typed.push(0);
+  // Under a minute better isn't worth reshuffling the owner's day: keep the order they typed.
+  const keepTyped = routeCost(matrix.seconds, typed) - best.cost < KEEP_TYPED_SECONDS;
+  const order = keepTyped ? typed : best.order;
 
   const legs = order.slice(1).map((to, i) => {
     const from = order[i] ?? 0;

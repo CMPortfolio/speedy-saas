@@ -67,7 +67,8 @@ describe('planRoute', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.value.resolved[0]!.stopIndex).toBeNull();
-    expect(r.value.order).toEqual([0, 2, 1, 0]);
+    // A round trip costs the same either way on this symmetric matrix, so the typed order stays.
+    expect(r.value.order).toEqual([0, 1, 2, 0]);
     expect(r.value.legs).toHaveLength(3);
   });
 
@@ -132,5 +133,60 @@ describe('planRoute', () => {
     };
     const r = await planRoute({ stops: ['a', 'b'], returnToStart: false }, fakeDeps({ geocoder }));
     expect(r.ok && r.value.resolved.map((p) => p.address)).toEqual(['R:a', 'R:b']);
+  });
+});
+
+describe('planRoute: wrong matches and near-ties', () => {
+  it('flags a stop more than 150 miles from the start as not found (a wrong match)', async () => {
+    const spots: Record<string, { lat: number; lon: number }> = {
+      home: { lat: 26.142, lon: -81.795 }, // Naples
+      near: { lat: 26.64, lon: -81.872 }, // Fort Myers, ~35 mi
+      far: { lat: 30.332, lon: -81.656 }, // Jacksonville, ~290 mi
+    };
+    const geocoder = {
+      geocode: async (q: string) => ok({ ...spots[q]!, address: q }),
+    };
+    const r = await planRoute(
+      { start: 'home', stops: ['near', 'far'], returnToStart: false },
+      fakeDeps({ geocoder }),
+    );
+    expect(r).toEqual({
+      ok: false,
+      error: {
+        code: 'not_found',
+        message: "We couldn't find this address. Check it and try again.",
+        badIndexes: [1],
+      },
+    });
+  });
+
+  it('keeps the typed order when it is within a minute of the best', async () => {
+    // Typed 0 -> 1 -> 2 costs 30 s more than the best, 0 -> 2 -> 1.
+    const seconds = [
+      [0, 100, 100],
+      [100, 0, 30],
+      [100, 0, 0],
+    ];
+    const matrix: MatrixProvider = { table: async () => ok({ seconds, meters: seconds }) };
+    const r = await planRoute(
+      { stops: ['Naples shop', 'Estero job', 'Fort Myers job'], returnToStart: false },
+      fakeDeps({ matrix }),
+    );
+    expect(r.ok && r.value.order).toEqual([0, 1, 2]);
+    expect(r.ok && r.value.totals).toEqual(r.ok && r.value.typedTotals);
+  });
+
+  it('still reorders when the typed order is a minute or more slower', async () => {
+    const seconds = [
+      [0, 100, 100],
+      [100, 0, 60],
+      [100, 0, 0],
+    ];
+    const matrix: MatrixProvider = { table: async () => ok({ seconds, meters: seconds }) };
+    const r = await planRoute(
+      { stops: ['Naples shop', 'Estero job', 'Fort Myers job'], returnToStart: false },
+      fakeDeps({ matrix }),
+    );
+    expect(r.ok && r.value.order).toEqual([0, 2, 1]);
   });
 });

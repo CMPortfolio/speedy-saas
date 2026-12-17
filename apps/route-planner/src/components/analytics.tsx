@@ -43,7 +43,8 @@ export interface EventProps {
     estimated: boolean;
   };
   plan_failed: { reason: string };
-  maps_opened: { count: number };
+  /** `part` 0 is the whole route; 1, 2, … are the phone-browser parts. */
+  maps_opened: { count: number; part: number };
   route_copied: Record<string, never>;
   trade_selected: { trade: Trade };
 }

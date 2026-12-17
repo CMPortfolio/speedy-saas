@@ -3,6 +3,8 @@ import Link from 'next/link';
 
 import { PageHeader } from '@speedy/ui/page-header';
 
+import { OsmCredit } from '@/components/osm-credit';
+
 export const metadata: Metadata = {
   title: 'Privacy',
   description: 'What Route Planner does with the addresses you enter.',
@@ -19,6 +21,7 @@ export default function PrivacyPage() {
           them on the map, and to OSRM to measure the drive between them. That’s all they are used
           for.
         </p>
+        <OsmCredit />
         <p>
           Nothing is stored. There’s no account and no database. Names from a spreadsheet never
           leave your phone. Addresses are not written to our logs.

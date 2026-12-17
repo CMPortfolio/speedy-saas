@@ -66,13 +66,18 @@ test('zig-zag stops come back in the fastest order with savings and a Maps link'
   const href = await maps.getAttribute('href');
   const url = new URL(href!);
   expect(`${url.origin}${url.pathname}`).toBe('https://www.google.com/maps/dir/');
-  expect(url.searchParams.get('origin')).toBe('Naples shop, FL');
-  expect(url.searchParams.get('destination')).toBe('Fort Myers job, FL');
-  expect(url.searchParams.get('waypoints')).toBe(
-    'Bonita Springs job, FL|Estero job, FL|Cape Coral job, FL',
-  );
+  expect(url.searchParams.get('origin')).toBe('Naples shop');
+  expect(url.searchParams.get('destination')).toBe('Fort Myers job');
+  expect(url.searchParams.get('waypoints')).toBe('Bonita Springs job|Estero job|Cape Coral job');
   expect(url.searchParams.get('travelmode')).toBe('driving');
   expect((await maps.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(result.getByText('Works best in the Google Maps app.')).toBeVisible();
+  // 3 waypoints fit a phone browser: no parts.
+  await expect(result.getByTestId('maps-parts')).toHaveCount(0);
+  await expect(result.getByTestId('found-as')).toHaveCount(0);
+  await expect(
+    result.getByRole('link', { name: 'Map data © OpenStreetMap contributors' }),
+  ).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
 
   await result.getByRole('button', { name: 'Copy route' }).click();
   await expect(result.getByText('Copied.')).toBeVisible();
@@ -82,6 +87,13 @@ test('zig-zag stops come back in the fastest order with savings and a Maps link'
 
   await page.getByRole('button', { name: 'HVAC' }).click();
   await expect(page.getByText('Thanks.')).toBeVisible();
+});
+
+test('a stop found as a different address says so under the stop', async ({ page }) => {
+  await page.goto('/');
+  await typeStops(page, ['HQ', 'Estero job']);
+  await page.getByRole('button', { name: 'Find the fastest order' }).click();
+  await expect(page.getByTestId('found-as')).toHaveText('Found as: Naples shop');
 });
 
 test('a typed order that is already best says so', async ({ page }) => {
@@ -130,6 +142,21 @@ test('pasting more than 10 stops keeps 10 and says so; round trip comes back to 
   await expect(items.last()).toContainText('Back to start');
   // Start + 10 stops + return needs 10 waypoints; Google takes 9, so the link ends early.
   await expect(page.getByText(/the link ends at your last stop/)).toBeVisible();
+
+  // Phone browsers keep 3 waypoints: the whole round trip in 3 chained parts.
+  const parts = page.getByTestId('maps-parts');
+  await expect(parts).toContainText('No Google Maps app? Open it in parts:');
+  const links = parts.getByRole('link');
+  await expect(links).toHaveText(['Part 1', 'Part 2', 'Part 3']);
+  const hrefs = await links.evaluateAll((els) => els.map((a) => (a as HTMLAnchorElement).href));
+  const legs = hrefs.map((h) => new URL(h).searchParams);
+  expect(legs[0]!.get('origin')).toBe('Naples shop');
+  expect(legs[1]!.get('origin')).toBe(legs[0]!.get('destination'));
+  expect(legs[2]!.get('origin')).toBe(legs[1]!.get('destination'));
+  expect(legs[2]!.get('destination')).toBe('Naples shop');
+  for (const leg of legs) {
+    expect((leg.get('waypoints') ?? '').split('|').length).toBeLessThanOrEqual(3);
+  }
 });
 
 test('a HubSpot CSV fills the rows; the template downloads', async ({ page }) => {

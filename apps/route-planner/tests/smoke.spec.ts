@@ -39,4 +39,7 @@ test('privacy page says where addresses go', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Privacy', level: 1 })).toBeVisible();
   await expect(page.getByText(/OpenStreetMap \(Nominatim\)/)).toBeVisible();
   await expect(page.getByText(/never include addresses/)).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Map data © OpenStreetMap contributors' }),
+  ).toBeVisible();
 });

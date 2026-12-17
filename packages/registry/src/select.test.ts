@@ -49,6 +49,11 @@ describe('selectMoreTools', () => {
     expect(picked).not.toContain('site');
   });
 
+  it('never returns beta entries: a beta tool is open to try but not promoted yet', () => {
+    const withBeta = [...fixture, tool('route-check', ['lawn'], 'beta')];
+    expect(slugs(selectMoreTools(withBeta, 'menu-photos', 10))).not.toContain('route-check');
+  });
+
   it('prefers tools sharing more trade tags, then registry order', () => {
     expect(slugs(selectMoreTools(fixture, 'lawn-quotes', 10))).toEqual([
       'pool-logs',

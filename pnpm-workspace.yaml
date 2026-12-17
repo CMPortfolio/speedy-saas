@@ -44,3 +44,4 @@ catalog:
   '@types/pg': ^8.23.1
   server-only: ^0.0.1
   prettier: ^3.10.1
+  posthog-js: ^1.464.2

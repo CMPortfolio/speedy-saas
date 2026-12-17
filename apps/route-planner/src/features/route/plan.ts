@@ -11,6 +11,7 @@ import type { Totals } from './savings';
  * the injected providers, so tests never touch OpenStreetMap or OSRM.
  */
 export const NOT_FOUND_MESSAGE = "We couldn't find this address. Check it and try again.";
+export const BUSY_MESSAGE = 'Lots of routes are being planned right now. Try again in a minute.';
 
 const address = z.string().trim().min(1).max(MAX_ADDRESS_LENGTH);
 
@@ -87,7 +88,7 @@ async function geocodeAll(
   const failure = results.find((r): r is { ok: false; error: AppError } => !r.ok);
   if (failure) {
     return failure.error.code === 'busy'
-      ? err({ code: 'busy', message: 'Lots of routes are being planned right now.' })
+      ? err({ code: 'busy', message: BUSY_MESSAGE })
       : err({ code: 'provider_failed', message: 'We could not look up addresses right now.' });
   }
   const places = results.map((r) => (r.ok ? r.value : null));

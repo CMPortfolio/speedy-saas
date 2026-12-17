@@ -29,7 +29,9 @@ export function createRateQueue(options: RateQueueOptions): RateQueue {
     run<T>(task: () => Promise<T>): Promise<Result<T, AppError>> {
       if (pending >= options.maxPending) {
         return Promise.resolve(
-          err(appError('busy', 'Lots of routes are being planned right now.')),
+          err(
+            appError('busy', 'Lots of routes are being planned right now. Try again in a minute.'),
+          ),
         );
       }
       pending += 1;

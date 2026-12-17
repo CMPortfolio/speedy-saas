@@ -25,11 +25,32 @@ function deps(over: Partial<HandlerDeps> = {}): HandlerDeps & { lines: string[] 
 const post = (body: unknown, ip = '203.0.113.9') =>
   new Request('http://localhost/api/plan', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forwarded-for': `${ip}, 10.0.0.1` },
+    headers: { 'content-type': 'application/json', 'x-forwarded-for': `10.0.0.1, ${ip}` },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 
 describe('createRateLimiter', () => {
+  it('never holds more than maxKeys windows: expired ones go first, then the oldest', () => {
+    let t = 0;
+    const limiter = createRateLimiter({ limit: 1, windowMs: 1000, now: () => t, maxKeys: 3 });
+    limiter.take('a');
+    limiter.take('b');
+    limiter.take('c');
+    limiter.take('d'); // evicts a (oldest), so a starts fresh
+    expect(limiter.size()).toBe(3);
+    expect(limiter.take('a')).toBe(true);
+    expect(limiter.size()).toBe(3);
+    t = 2000; // everything expired: pruned before evicting
+    limiter.take('e');
+    expect(limiter.size()).toBe(1);
+  });
+
+  it('caps at 10k keys by default', () => {
+    const limiter = createRateLimiter({ limit: 20, windowMs: 3_600_000 });
+    for (let i = 0; i < 10_050; i += 1) limiter.take(`ip-${i}`);
+    expect(limiter.size()).toBe(10_000);
+  });
+
   it('allows 20 per window per key, then blocks until the window ends', () => {
     let t = 0;
     const limiter = createRateLimiter({ limit: 20, windowMs: 3_600_000, now: () => t });
@@ -42,10 +63,19 @@ describe('createRateLimiter', () => {
 });
 
 describe('clientIp', () => {
-  it('takes the first x-forwarded-for entry, then x-real-ip, then "unknown"', () => {
-    expect(clientIp(new Headers({ 'x-forwarded-for': '1.2.3.4, 5.6.7.8' }))).toBe('1.2.3.4');
-    expect(clientIp(new Headers({ 'x-real-ip': '9.9.9.9' }))).toBe('9.9.9.9');
+  it('prefers x-real-ip (set by the proxy), then the last x-forwarded-for hop, then "unknown"', () => {
+    expect(clientIp(new Headers({ 'x-real-ip': '9.9.9.9', 'x-forwarded-for': '1.1.1.1' }))).toBe(
+      '9.9.9.9',
+    );
+    expect(clientIp(new Headers({ 'x-forwarded-for': '1.2.3.4, 5.6.7.8' }))).toBe('5.6.7.8');
     expect(clientIp(new Headers())).toBe('unknown');
+  });
+
+  it('a client cannot pick its own key by spoofing the first x-forwarded-for entry', () => {
+    const spoofed = (fake: string) =>
+      clientIp(new Headers({ 'x-forwarded-for': `${fake}, 203.0.113.9` }));
+    expect(spoofed('1.1.1.1')).toBe('203.0.113.9');
+    expect(spoofed('2.2.2.2')).toBe('203.0.113.9');
   });
 });
 
@@ -89,6 +119,42 @@ describe('handlePlan', () => {
     expect((await handlePlan(post({ stops: ['Naples shop'] }, '198.51.100.1'), d)).status).toBe(
       200,
     );
+  });
+
+  it('invalid requests do not use up the hourly limit', async () => {
+    const d = deps();
+    for (let i = 0; i < 25; i += 1) {
+      expect((await handlePlan(post({ stops: [] }), d)).status).toBe(400);
+    }
+    expect((await handlePlan(post({ stops: ['Naples shop'] }), d)).status).toBe(200);
+  });
+
+  it('400 for a body over 16 KB, before reading it', async () => {
+    const big = new Request('http://localhost/api/plan', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'content-length': String(16 * 1024 + 1) },
+      body: 'x',
+    });
+    const res = await handlePlan(big, deps());
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe('too_large');
+    const bigBody = post({ stops: ['a'], pad: 'x'.repeat(17_000) });
+    expect((await handlePlan(bigBody, deps())).status).toBe(400);
+  });
+
+  it('503 busy when the plan runs past the server deadline', async () => {
+    const slow = { geocode: () => new Promise<never>(() => undefined) };
+    const d = deps();
+    const res = await handlePlan(post({ stops: ['a'] }), {
+      ...d,
+      plan: { ...d.plan, geocoder: slow },
+      deadlineMs: 20,
+    });
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatchObject({
+      code: 'busy',
+      message: 'Lots of routes are being planned right now. Try again in a minute.',
+    });
   });
 
   it('503 when the address lookup is busy or down', async () => {

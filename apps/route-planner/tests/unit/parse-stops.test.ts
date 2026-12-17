@@ -62,6 +62,12 @@ describe('parseCsv', () => {
     expect(out.stops).toEqual([{ name: 'Smith', address: '12 Pine Rd, Naples, FL 34102' }]);
   });
 
+  it('only joins spilled commas back when the address is the last column', () => {
+    // Address first, name after: an unquoted comma can't be told apart, so it isn't guessed.
+    const out = parseCsv('address,name\n12 Pine Rd, Naples,Smith\n');
+    expect(out.stops).toEqual([{ name: 'Naples', address: '12 Pine Rd' }]);
+  });
+
   it('accepts a single address column, any case, and "street address"', () => {
     expect(parseCsv('Address\n12 Pine Rd, Naples, FL\n').stops).toEqual([
       { address: '12 Pine Rd, Naples, FL' },

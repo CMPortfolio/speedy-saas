@@ -94,8 +94,10 @@ function addressOf(row: Row, cols: Columns): string {
     const statePostal = `${row[cols.state] ?? ''} ${row[cols.postal] ?? ''}`.trim();
     return joinParts([row[cols.address], row[cols.city], statePostal]);
   }
-  // Unquoted commas inside the address spill into extra cells: take them back.
-  const spill = Math.max(0, row.length - cols.width);
+  // Unquoted commas inside the address spill into extra cells. Only when the address is the
+  // last column can we tell they belong to it, so only then are they joined back.
+  const isLast = cols.address === cols.width - 1;
+  const spill = isLast ? Math.max(0, row.length - cols.width) : 0;
   return joinParts(row.slice(cols.address, cols.address + 1 + spill));
 }
 

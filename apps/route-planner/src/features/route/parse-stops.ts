@@ -10,14 +10,16 @@ export const MAX_ADDRESS_LENGTH = 200;
 
 /** The downloadable template, `route-planner-template.csv`. */
 export const TEMPLATE_CSV =
-  'name,address\n' +
-  '"Smith repair","1200 5th Ave S, Naples, FL 34102"\n' +
-  '"Lopez install","2000 Main St, Fort Myers, FL 33901"\n';
+  'name,address,minutes\n' +
+  '"Smith repair","1200 5th Ave S, Naples, FL 34102",45\n' +
+  '"Lopez install","2000 Main St, Fort Myers, FL 33901",90\n';
 
 export interface ParsedStop {
   /** From a name column, shown under the address. Never sent to the server or analytics. */
   name?: string;
   address: string;
+  /** Time on site from a job length column, a whole number of minutes from 0 to 600. */
+  minutes?: number;
 }
 
 export interface ParseResult {
@@ -55,6 +57,7 @@ interface Columns {
   city: number;
   state: number;
   postal: number;
+  minutes: number;
   width: number;
 }
 
@@ -71,6 +74,7 @@ function findColumns(header: Row): Columns | null {
     city: at('city'),
     state: at('state/region', 'state'),
     postal: at('postal code', 'zip', 'zip code'),
+    minutes: at('minutes', 'duration', 'job minutes', 'job length'),
     width: cells.length,
   };
 }
@@ -101,10 +105,23 @@ function addressOf(row: Row, cols: Columns): string {
   return joinParts(row.slice(cols.address, cols.address + 1 + spill));
 }
 
+export const MAX_JOB_MINUTES = 600;
+
+/** A whole number of minutes from 0 to 600, or undefined (not set). */
+export function parseJobMinutes(raw: string | undefined): number | undefined {
+  const text = (raw ?? '').trim();
+  if (!/^\d+$/.test(text)) return undefined;
+  const minutes = Number(text);
+  return minutes <= MAX_JOB_MINUTES ? minutes : undefined;
+}
+
 function toStop(row: Row, cols: Columns): ParsedStop {
   const name = nameOf(row, cols);
-  const address = addressOf(row, cols);
-  return name ? { name, address } : { address };
+  const stop: ParsedStop = { address: addressOf(row, cols) };
+  if (name) stop.name = name;
+  const minutes = cols.minutes >= 0 ? parseJobMinutes(row[cols.minutes]) : undefined;
+  if (minutes !== undefined) stop.minutes = minutes;
+  return stop;
 }
 
 /**

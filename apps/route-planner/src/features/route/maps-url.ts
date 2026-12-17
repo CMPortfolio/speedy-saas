@@ -40,3 +40,23 @@ export function buildMapsUrl(points: readonly string[]): MapsLink {
   ];
   return { url: `https://www.google.com/maps/dir/?${params.join('&')}`, endsEarly };
 }
+
+/** Google Maps in a phone browser (no app) keeps only 3 waypoints. */
+export const PHONE_BROWSER_WAYPOINTS = 3;
+
+/**
+ * The route as consecutive Maps links of at most `maxWaypoints` waypoints each. Each part ends
+ * where the next one starts, so together they drive every point once, in order.
+ */
+export function buildMapsUrls(
+  points: readonly string[],
+  maxWaypoints: number = PHONE_BROWSER_WAYPOINTS,
+): string[] {
+  if (points.length <= maxWaypoints + 2) return [buildMapsUrl(points).url];
+  const step = maxWaypoints + 1;
+  const parts: string[] = [];
+  for (let from = 0; from < points.length - 1; from += step) {
+    parts.push(buildMapsUrl(points.slice(from, from + step + 1)).url);
+  }
+  return parts;
+}

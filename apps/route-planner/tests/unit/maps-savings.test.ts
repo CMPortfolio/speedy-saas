@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { buildMapsUrl, MAX_WAYPOINTS } from '@/features/route/maps-url';
+import { buildMapsUrl, buildMapsUrls, MAX_WAYPOINTS } from '@/features/route/maps-url';
 import { TEMPLATE_CSV } from '@/features/route/parse-stops';
 import { computeSavings, DEFAULT_GAS } from '@/features/route/savings';
 
@@ -51,6 +51,45 @@ describe('buildMapsUrl', () => {
     const u = new URL(buildMapsUrl(['S', 'A', 'B', 'S']).url);
     expect(u.searchParams.get('destination')).toBe('S');
     expect(u.searchParams.get('waypoints')).toBe('A|B');
+  });
+});
+
+describe('buildMapsUrls (parts for phone browsers, 3 waypoints each)', () => {
+  const parse = (url: string) => {
+    const u = new URL(url);
+    return {
+      origin: u.searchParams.get('origin'),
+      destination: u.searchParams.get('destination'),
+      waypoints: u.searchParams.get('waypoints')?.split('|') ?? [],
+    };
+  };
+
+  it('start plus 10 stops: 3 parts that chain end to start and cover every point once', () => {
+    const points = Array.from({ length: 11 }, (_, i) => `P${i}`);
+    const parts = buildMapsUrls(points).map(parse);
+    expect(parts).toHaveLength(3);
+    for (const part of parts) expect(part.waypoints.length).toBeLessThanOrEqual(3);
+    for (let i = 1; i < parts.length; i += 1) {
+      expect(parts[i]!.origin).toBe(parts[i - 1]!.destination);
+    }
+    const visited = parts.flatMap((p, i) => [
+      ...(i === 0 ? [p.origin] : []),
+      ...p.waypoints,
+      p.destination,
+    ]);
+    expect(visited).toEqual(points);
+  });
+
+  it('a round trip ends the last part back at the start', () => {
+    const points = [...Array.from({ length: 8 }, (_, i) => `P${i}`), 'P0'];
+    const parts = buildMapsUrls(points).map(parse);
+    expect(parts.at(-1)!.destination).toBe('P0');
+  });
+
+  it('a route that fits is one part, the same as the full link with that limit', () => {
+    expect(buildMapsUrls(['A', 'B', 'C', 'D', 'E'])).toHaveLength(1);
+    expect(buildMapsUrls(['A'])).toHaveLength(1);
+    expect(buildMapsUrls(['A', 'B', 'C', 'D', 'E', 'F'], 4)).toHaveLength(1);
   });
 });
 

@@ -1,5 +1,7 @@
 import { appError, err, ok, type AppError, type Result } from '@speedy/lib/result';
 
+import { BUSY_MESSAGE } from '../messages';
+
 /**
  * One queue per process: tasks run one at a time, at least `intervalMs` apart (Nominatim's
  * policy is at most 1 request per second). Past `maxPending` waiting tasks it answers "busy"
@@ -28,11 +30,7 @@ export function createRateQueue(options: RateQueueOptions): RateQueue {
   return {
     run<T>(task: () => Promise<T>): Promise<Result<T, AppError>> {
       if (pending >= options.maxPending) {
-        return Promise.resolve(
-          err(
-            appError('busy', 'Lots of routes are being planned right now. Try again in a minute.'),
-          ),
-        );
+        return Promise.resolve(err(appError('busy', BUSY_MESSAGE)));
       }
       pending += 1;
       const result = tail.then(async (): Promise<Result<T, AppError>> => {

@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { cell, routeCost, solveRoute } from './held-karp';
 import { MAX_ADDRESS_LENGTH, MAX_STOPS } from './parse-stops';
+import { BUSY_MESSAGE, NOT_FOUND_MESSAGE } from './messages';
 import { haversineMeters } from './providers/haversine';
 import type { Geocoder, LatLon, Matrix, MatrixProvider, Place } from './providers/types';
 import type { Totals } from './savings';
@@ -11,12 +12,10 @@ import type { Totals } from './savings';
  * The plan: geocode every address, measure the drives, find the fastest order. Pure apart from
  * the injected providers, so tests never touch OpenStreetMap or OSRM.
  */
-export const NOT_FOUND_MESSAGE = "We couldn't find this address. Check it and try again.";
 /** A point farther than this from the main group of points is treated as a wrong match. */
 export const MAX_DISTANCE_METERS = 150 * 1609.344;
 /** Keep the typed order unless the best saves at least this much. */
 export const KEEP_TYPED_SECONDS = 60;
-export const BUSY_MESSAGE = 'Lots of routes are being planned right now. Try again in a minute.';
 
 const address = z.string().trim().min(1).max(MAX_ADDRESS_LENGTH);
 

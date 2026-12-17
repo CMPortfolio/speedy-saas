@@ -5,7 +5,7 @@ import { Button } from '@speedy/ui/button';
 import { Input } from '@speedy/ui/input';
 
 import { MAX_ADDRESS_LENGTH } from '@/features/route/parse-stops';
-import { NOT_FOUND_MESSAGE } from '@/features/route/plan';
+import { NOT_FOUND_MESSAGE } from '@/features/route/messages';
 
 import { ImportPanel } from './import-panel';
 import { PlanResult } from './plan-result';

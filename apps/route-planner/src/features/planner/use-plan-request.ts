@@ -3,7 +3,8 @@
 import { useState } from 'react';
 
 import type { Capture } from '@/components/analytics';
-import { BUSY_MESSAGE, type PlanData } from '@/features/route/plan';
+import { BUSY_MESSAGE } from '@/features/route/messages';
+import type { PlanData } from '@/features/route/plan';
 import { computeSavings } from '@/features/route/savings';
 
 import { requestPlan, type ApiReply } from './request-plan';

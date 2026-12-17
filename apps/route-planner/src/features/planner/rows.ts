@@ -10,14 +10,20 @@ export interface StopRow {
   id: string;
   address: string;
   name?: string;
+  /** Time on site in minutes, or null when not set (counts as 0). */
+  minutes: number | null;
   notFound?: boolean;
 }
 
 let counter = 0;
 
-export function newRow(address = '', name?: string): StopRow {
+export function newRow(address = '', name?: string, minutes?: number): StopRow {
   counter += 1;
-  const row: StopRow = { id: `stop-${counter}`, address };
+  const row: StopRow = {
+    id: `stop-${counter}`,
+    address,
+    minutes: minutes !== undefined && minutes > 0 ? minutes : null,
+  };
   if (name) row.name = name;
   return row;
 }
@@ -29,7 +35,7 @@ export const roomLeft = (rows: readonly StopRow[]) => MAX_STOPS - filledRows(row
 /** Imported stops go after the ones already typed; blank rows are replaced. */
 export function mergeImported(rows: readonly StopRow[], stops: readonly ParsedStop[]): StopRow[] {
   const kept = filledRows(rows);
-  const added = stops.map((s) => newRow(s.address, s.name));
+  const added = stops.map((s) => newRow(s.address, s.name, s.minutes));
   return [...kept, ...added].slice(0, MAX_STOPS);
 }
 

@@ -41,6 +41,10 @@ export interface EventProps {
     miles_saved: number;
     gas_saved_usd: number;
     estimated: boolean;
+    /** How many stops have a time on site. */
+    durations_set: number;
+    /** Minutes from leaving to done (driving plus time on site). */
+    day_minutes: number;
   };
   plan_failed: { reason: string };
   /** `part` 0 is the whole route; 1, 2, … are the phone-browser parts. */

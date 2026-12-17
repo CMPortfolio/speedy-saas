@@ -7,17 +7,19 @@ import { MAX_ADDRESS_LENGTH, MAX_STOPS } from '@/features/route/parse-stops';
 import { NOT_FOUND_MESSAGE } from '@/features/route/messages';
 
 import type { StopRow } from './rows';
+import { TimeOnSite } from './time-on-site';
 
 interface StopListProps {
   rows: StopRow[];
   onEdit: (id: string, address: string) => void;
+  onMinutes: (id: string, minutes: number | null) => void;
   onRemove: (id: string) => void;
   onAdd: () => void;
   onLeave: (id: string, address: string) => void;
 }
 
-/** The typed stops: one field per stop with Remove, and Add stop up to 10. */
-export function StopList({ rows, onEdit, onRemove, onAdd, onLeave }: StopListProps) {
+/** The typed stops: an address and time on site per stop, Remove, and Add stop up to 10. */
+export function StopList({ rows, onEdit, onMinutes, onRemove, onAdd, onLeave }: StopListProps) {
   return (
     <fieldset className="space-y-3">
       <legend className="mb-2 text-base font-medium text-ink">
@@ -25,28 +27,32 @@ export function StopList({ rows, onEdit, onRemove, onAdd, onLeave }: StopListPro
       </legend>
       <ol className="space-y-3" aria-label="Stops">
         {rows.map((row, i) => (
-          <li key={row.id} className="flex items-end gap-2" data-testid="stop-row">
-            <div className="min-w-0 flex-1">
-              <Input
-                label={`Stop ${i + 1}`}
-                value={row.address}
-                maxLength={MAX_ADDRESS_LENGTH}
-                autoComplete="off"
-                placeholder="Street, city"
-                hint={row.name}
-                error={row.notFound ? NOT_FOUND_MESSAGE : undefined}
-                onChange={(e) => onEdit(row.id, e.target.value)}
-                onBlur={(e) => onLeave(row.id, e.target.value)}
+          <li key={row.id} className="space-y-2" data-testid="stop-row">
+            <Input
+              label={`Stop ${i + 1}`}
+              value={row.address}
+              maxLength={MAX_ADDRESS_LENGTH}
+              autoComplete="off"
+              placeholder="Street, city"
+              hint={row.name}
+              error={row.notFound ? NOT_FOUND_MESSAGE : undefined}
+              onChange={(e) => onEdit(row.id, e.target.value)}
+              onBlur={(e) => onLeave(row.id, e.target.value)}
+            />
+            <div className="flex items-end gap-2">
+              <TimeOnSite
+                stopNumber={i + 1}
+                minutes={row.minutes}
+                onChange={(minutes) => onMinutes(row.id, minutes)}
               />
+              <Button
+                variant="ghost"
+                aria-label={`Remove stop ${i + 1}`}
+                onClick={() => onRemove(row.id)}
+              >
+                Remove
+              </Button>
             </div>
-            <Button
-              variant="ghost"
-              aria-label={`Remove stop ${i + 1}`}
-              onClick={() => onRemove(row.id)}
-              className={row.notFound || row.name ? 'self-center' : undefined}
-            >
-              Remove
-            </Button>
           </li>
         ))}
       </ol>

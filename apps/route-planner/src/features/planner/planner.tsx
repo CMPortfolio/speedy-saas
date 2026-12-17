@@ -38,9 +38,17 @@ export function Planner() {
           error={p.startNotFound ? NOT_FOUND_MESSAGE : undefined}
           onChange={(e) => p.editStart(e.target.value)}
         />
+        <Input
+          type="time"
+          label="Leaving at"
+          hint="We use this to work out when you get to each stop."
+          value={p.leavingAt}
+          onChange={(e) => p.setLeavingAt(e.target.value)}
+        />
         <StopList
           rows={p.rows}
           onEdit={p.editRow}
+          onMinutes={p.setRowMinutes}
           onRemove={p.removeRow}
           onAdd={p.addRow}
           onLeave={p.typedOnce}

@@ -26,6 +26,10 @@ export default function PrivacyPage() {
           Nothing is stored. There’s no account and no database. Names from a spreadsheet never
           leave your phone. Addresses are not written to our logs.
         </p>
+        <p>
+          Your phone remembers your “Leaving at” time so it’s ready next time. That stays on your
+          phone. Job lengths are only used on your phone to work out your schedule.
+        </p>
       </section>
       <section className="space-y-2">
         <h2 className="text-2xl text-ink">Usage analytics</h2>
@@ -33,6 +37,10 @@ export default function PrivacyPage() {
           We use PostHog to count how the tool is used, for example how many stops a route had and
           how many minutes it saved, and which trade you picked if you answered. These counts never
           include addresses or names. Session recording and automatic click tracking are off.
+        </p>
+        <p>
+          Our usage analytics (PostHog) keeps an anonymous visitor ID on your phone so we can count
+          return visits. It never includes your addresses.
         </p>
       </section>
       <section className="space-y-2">

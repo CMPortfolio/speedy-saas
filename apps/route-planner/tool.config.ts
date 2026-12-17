@@ -7,7 +7,7 @@ export const tool = {
   name: 'Route Planner',
   /** One line: what it does and what it won't. */
   scope:
-    'Paste or upload up to 10 job addresses and get the shortest driving order, the time and gas you save, and a one-tap Google Maps link. It won’t track you live, text customers, or need an account.',
+    'Paste or upload up to 10 job addresses, with how long each job takes, and get the shortest driving order, your day’s schedule, the time and gas you save, and a one-tap Google Maps link. It won’t track you live, text customers, or need an account.',
   /** Landing headline, variant A (the control of the `value-prop` test). */
   headline: 'Fewer miles. More jobs.',
   /** Landing subline, the same for every variant. */

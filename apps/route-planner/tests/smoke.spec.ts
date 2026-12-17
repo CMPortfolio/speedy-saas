@@ -40,6 +40,11 @@ test('privacy page says where addresses go', async ({ page }) => {
   await expect(page.getByText(/OpenStreetMap \(Nominatim\)/)).toBeVisible();
   await expect(page.getByText(/never include addresses/)).toBeVisible();
   await expect(
+    page.getByText(
+      'Our usage analytics (PostHog) keeps an anonymous visitor ID on your phone so we can count return visits. It never includes your addresses.',
+    ),
+  ).toBeVisible();
+  await expect(
     page.getByRole('link', { name: 'Map data © OpenStreetMap contributors' }),
   ).toBeVisible();
 });

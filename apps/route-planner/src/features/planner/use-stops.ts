@@ -23,6 +23,9 @@ export function useStops(capture: Capture) {
   const editRow = useCallback((id: string, address: string) => {
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, address, notFound: false } : r)));
   }, []);
+  const setRowMinutes = useCallback((id: string, minutes: number | null) => {
+    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, minutes } : r)));
+  }, []);
   const removeRow = useCallback((id: string) => {
     setRows((prev) => {
       const next = prev.filter((r) => r.id !== id);
@@ -69,6 +72,7 @@ export function useStops(capture: Capture) {
     returnToStart,
     notice,
     editRow,
+    setRowMinutes,
     removeRow,
     addRow,
     editStart,

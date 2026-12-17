@@ -12,10 +12,12 @@ import { OsmCredit } from '@/components/osm-credit';
 import { buildMapsUrl } from '@/features/route/maps-url';
 import { routeText } from '@/features/route/route-text';
 import { computeSavings, DEFAULT_GAS, formatDuration, formatMiles } from '@/features/route/savings';
+import { oneMoreJob } from '@/features/route/schedule';
 
 import { MapsLinks } from './maps-links';
+import { DaySummary } from './day-summary';
 import { OrderedStops, orderedStops } from './ordered-stops';
-import type { PlanView } from './use-plan-request';
+import { scheduleFor, type PlanView } from './use-plan-request';
 
 const toNumber = (v: string) => (v.trim() === '' ? NaN : Number(v));
 
@@ -60,11 +62,16 @@ export function PlanResult({ plan, capture }: { plan: PlanView; capture: Capture
   }, [plan]);
 
   const { data } = plan;
-  const stops = orderedStops(plan);
+  const schedule = scheduleFor(plan);
+  const stops = orderedStops(plan, schedule);
   const savings = computeSavings(data.totals, data.typedTotals, {
     mpg: toNumber(mpg),
     pricePerGallon: toNumber(price),
   });
+  const extraJob = oneMoreJob(
+    savings.minutesSaved,
+    plan.labels.map((l) => l.minutes),
+  );
   const points = data.order.map((p) => data.resolved[p]?.address ?? '');
   const maps = buildMapsUrl(points);
 
@@ -102,6 +109,8 @@ export function PlanResult({ plan, capture }: { plan: PlanView; capture: Capture
         </Alert>
       )}
 
+      <DaySummary schedule={schedule} legCount={data.legs.length} estimated={data.estimated} />
+
       <div data-testid="savings">
         {savings.alreadyFastest ? (
           <p className="text-ink">Your order was already the fastest.</p>
@@ -110,6 +119,11 @@ export function PlanResult({ plan, capture }: { plan: PlanView; capture: Capture
             You save <strong>{savings.minutesSaved} min</strong> and{' '}
             <strong>{savings.milesSaved} mi</strong> against the order you typed, about{' '}
             <strong>${savings.gasSavedUsd.toFixed(2)}</strong> in gas.
+          </p>
+        )}
+        {extraJob !== null && !savings.alreadyFastest && (
+          <p className="text-ink" data-testid="one-more-job">
+            That’s enough time for one more {extraJob}-minute job.
           </p>
         )}
         <GasMath mpg={mpg} price={price} onMpg={setMpg} onPrice={setPrice} />

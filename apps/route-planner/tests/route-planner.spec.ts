@@ -17,6 +17,12 @@ async function typeStops(page: Page, stops: string[]) {
   }
 }
 
+/** "8:25 AM" as minutes after midnight. */
+function clock(text: string): number {
+  const [, h, m, ampm] = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(text)!;
+  return ((Number(h) % 12) + (ampm === 'PM' ? 12 : 0)) * 60 + Number(m);
+}
+
 async function tapHeight(page: Page, name: string, role: 'button' | 'link' = 'button') {
   const box = await page.getByRole(role, { name }).boundingBox();
   return box?.height ?? 0;
@@ -48,7 +54,7 @@ test('zig-zag stops come back in the fastest order with savings and a Maps link'
   await expect(items.nth(2)).toContainText('Estero job');
   await expect(items.nth(3)).toContainText('Cape Coral job');
   await expect(items.nth(4)).toContainText('Fort Myers job');
-  await expect(items.nth(1)).toContainText(/\d+ min · [\d.]+ mi/);
+  await expect(items.nth(1)).toContainText(/\d+ min drive · [\d.]+ mi/);
 
   await expect(result.getByTestId('totals')).toContainText(/Total: .*mi/);
   await expect(result.getByTestId('savings')).toContainText(/You save \d+ min and [\d.]+ mi/);
@@ -87,6 +93,55 @@ test('zig-zag stops come back in the fastest order with savings and a Maps link'
 
   await page.getByRole('button', { name: 'HVAC' }).click();
   await expect(page.getByText('Thanks.')).toBeVisible();
+});
+
+test('job length sets the schedule: leave times, done by, and the leaving time is remembered', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'How it works' })).toBeVisible();
+  await page.getByLabel('Leaving at').fill('07:30');
+  await typeStops(page, ['Naples shop', 'Bonita Springs job', 'Estero job']);
+  const select = page.getByLabel('Time on site for stop 2');
+  expect((await select.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await select.selectOption({ label: '45 min' });
+  await page.getByRole('button', { name: 'Find the fastest order' }).click();
+
+  const items = page.getByRole('list', { name: 'Fastest order' }).getByRole('listitem');
+  await expect(items.nth(0).getByTestId('stop-times')).toHaveText('Leave 7:30 AM');
+  // Bonita (stop 2, 45 min on site) is the first stop after the start.
+  const bonita = items.nth(1).getByTestId('stop-times');
+  await expect(bonita).toHaveText(/^Arrive \d{1,2}:\d{2} AM · leave \d{1,2}:\d{2} AM$/);
+  const [arrive, leave] = (await bonita.innerText()).split('·');
+  expect(clock(leave!) - clock(arrive!)).toBe(45);
+  expect(clock(arrive!)).toBeGreaterThan(clock('7:30 AM'));
+  // Estero has no time on site: arrive only.
+  await expect(items.nth(2).getByTestId('stop-times')).toHaveText(/^Arrive \d{1,2}:\d{2} AM$/);
+
+  const summary = page.getByTestId('day-summary');
+  await expect(summary).toContainText(/Done by \d{1,2}:\d{2} (AM|PM)/);
+  await expect(summary).toContainText(/driving \+ 45 min on jobs/);
+  await expect(summary).toContainText(
+    'Times use typical traffic. Google Maps adjusts for live traffic as you drive.',
+  );
+  const estero = await items.nth(2).getByTestId('stop-times').innerText();
+  expect((await summary.innerText()).match(/Done by (\S+ (AM|PM))/)![1]).toBe(
+    estero.replace('Arrive ', ''),
+  );
+
+  await page.reload();
+  await expect(page.getByLabel('Leaving at')).toHaveValue('07:30');
+});
+
+test('a round trip ends with the time back at the start', async ({ page }) => {
+  await page.goto('/');
+  await typeStops(page, ['Naples shop', 'Estero job']);
+  await page.getByLabel('Come back to start').check();
+  await page.getByRole('button', { name: 'Find the fastest order' }).click();
+  const items = page.getByRole('list', { name: 'Fastest order' }).getByRole('listitem');
+  await expect(items.last().getByTestId('stop-times')).toHaveText(
+    /^Back at start \d{1,2}:\d{2} (AM|PM)$/,
+  );
 });
 
 test('a stop found as a different address says so under the stop', async ({ page }) => {

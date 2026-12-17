@@ -12,6 +12,15 @@ describe('rows', () => {
     expect(mergeImported([newRow('a')], many)).toHaveLength(10);
   });
 
+  it('carries job minutes from an import; pasted and 0-minute rows are not set', () => {
+    const merged = mergeImported(
+      [],
+      [{ address: 'a', minutes: 45 }, { address: 'b' }, { address: 'c', minutes: 0 }],
+    );
+    expect(merged.map((r) => r.minutes)).toEqual([45, null, null]);
+    expect(newRow('x').minutes).toBeNull();
+  });
+
   it('counts room and filled rows ignoring blanks', () => {
     const rows = [newRow('a'), newRow(' '), newRow('b')];
     expect(roomLeft(rows)).toBe(8);

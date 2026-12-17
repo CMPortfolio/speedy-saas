@@ -51,14 +51,24 @@ function linkAddress(hit: Hit, query: string): string {
   const typedNumber = /^\s*\d/.test(query);
   if (!typedNumber || !a?.road || a.house_number) return formatAddress(hit);
   if (/\b\d{5}\b/.test(query.replace(/^\s*\d+/, ''))) return query;
-  // No ZIP typed: add the city, state and ZIP OSM found, skipping what's already there.
+  return completeAddress(query.trim(), a);
+}
+
+/** The typed street plus OSM's city, state and ZIP, each added only if it isn't typed already. */
+function completeAddress(typed: string, a: Record<string, string>): string {
+  const has = (part: string) => new RegExp(`\\b${escapeRegExp(part)}\\b`, 'i').test(typed);
   const city = a.city ?? a.town ?? a.village ?? a.hamlet;
   const state = a['ISO3166-2-lvl4']?.replace(/^US-/, '') ?? a.state;
-  const statePostal = [state, a.postcode].filter(Boolean).join(' ');
-  const typed = query.toLowerCase();
-  const extra = [city, statePostal].filter((part) => part && !typed.includes(part.toLowerCase()));
-  return [query.trim(), ...extra].join(', ');
+  const parts = [typed];
+  if (city && !has(city)) parts.push(city);
+  if (state && !has(state)) parts.push(state);
+  const out = parts.join(', ');
+  if (!a.postcode) return out;
+  // The ZIP follows the state with a space, the way an address is written.
+  return state ? `${out} ${a.postcode}` : `${out}, ${a.postcode}`;
 }
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const normalise = (q: string) => q.trim().toLowerCase().replace(/\s+/g, ' ');
 

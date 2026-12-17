@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { BUSY_MESSAGE } from '@/features/route/messages';
 import { createFakeGeocoder, createFakeMatrix } from '@/features/route/providers/fake';
 import { haversineMatrix, haversineMeters } from '@/features/route/providers/haversine';
 import { LruCache } from '@/features/route/providers/lru';
@@ -72,6 +73,8 @@ describe('createRateQueue', () => {
     const q = createRateQueue({ intervalMs: 1000, maxPending: 2, ...fakeClock() });
     const runs = await Promise.all([1, 2, 3].map(() => q.run(async () => 'x')));
     expect(runs.filter((r) => !r.ok).map((r) => !r.ok && r.error.code)).toEqual(['busy']);
+    const busy = runs.find((r) => !r.ok);
+    expect(busy && !busy.ok && busy.error.message).toBe(BUSY_MESSAGE);
   });
 
   it('keeps going after a task throws', async () => {
@@ -162,6 +165,17 @@ describe('createNominatimGeocoder', () => {
     const withCity = await geocoder.geocode('400 Santa Barbara Blvd N, Cape Coral');
     expect(withCity.ok && withCity.value?.address).toBe(
       '400 Santa Barbara Blvd N, Cape Coral, FL 33990',
+    );
+    // State typed, ZIP missing: only the ZIP is added.
+    const withState = await geocoder.geocode('400 Santa Barbara Blvd N, Cape Coral, FL');
+    expect(withState.ok && withState.value?.address).toBe(
+      '400 Santa Barbara Blvd N, Cape Coral, FL 33990',
+    );
+    // A fresh geocoder: the same address in lower case would be a cache hit on the one above.
+    const fresh = setup((async () => json(streetOnly)) as unknown as typeof fetch);
+    const lowerState = await fresh.geocode('400 Santa Barbara Blvd N, cape coral, fl');
+    expect(lowerState.ok && lowerState.value?.address).toBe(
+      '400 Santa Barbara Blvd N, cape coral, fl 33990',
     );
   });
 

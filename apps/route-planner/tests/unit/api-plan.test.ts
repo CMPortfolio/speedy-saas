@@ -142,6 +142,26 @@ describe('handlePlan', () => {
     expect((await handlePlan(bigBody, deps())).status).toBe(400);
   });
 
+  it('stops reading a body with no content-length once it passes 16 KB', async () => {
+    let pulled = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1;
+        controller.enqueue(new Uint8Array(4096).fill(32));
+      },
+    });
+    const req = new Request('http://localhost/api/plan', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: endless,
+      duplex: 'half',
+    } as RequestInit);
+    const res = await handlePlan(req, deps());
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe('too_large');
+    expect(pulled).toBeLessThan(10);
+  });
+
   it('503 busy when the plan runs past the server deadline', async () => {
     const slow = { geocode: () => new Promise<never>(() => undefined) };
     const d = deps();

@@ -4,12 +4,15 @@ Ticket: CU-1dfc7p9ywte · Slug: `route-planner` · URL: route-planner.naplesaiag
 Source: the 2026-12-16 team meeting (Chris, Ted Coiné and a third teammate). It replaces the App Store-first plan for now. The Smart Route native branch is paused and kept as is.
 
 ## Scope line
+
 Paste or upload up to 10 job addresses and get the shortest driving order, the time and gas you save, and a one-tap Google Maps link. It won't track you live, text customers, or need an account.
 
 ## Why
+
 Techs lose time and gas driving stops in the wrong order. Google Maps "add stops" keeps the order you typed. Ted's framing: fit one more job into the day.
 
 ## Decisions
+
 - **No AI. No sign-in. No database.** The owner gets value in under a minute on a phone.
 - **Algorithm.** Ordering stops is the traveling-salesman problem. A* and Dijkstra find the path between two points, which Google already does. With 10 stops or fewer, Held-Karp dynamic programming gives the exact best order in milliseconds.
   - Fixed start: the "Starting from" address, or the first stop if blank.
@@ -63,4 +66,5 @@ Techs lose time and gas driving stops in the wrong order. Google Maps "add stops
 - **House rules.** The tool uses `pnpm new-tool route-planner`, NaplesFooter, a registry entry with status `beta` (not `live` until Chris says), landing metadata, an OG image, the README scope line, `.env.example`, and a Playwright one-moment test that uses a fake provider (`ROUTE_PROVIDERS=fake`) so CI never calls OSM.
 
 ## Not now
+
 Live GPS, texts, sign-in, job duration and time windows (a possible premium step), CRM API connections, Google APIs, saving routes.

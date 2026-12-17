@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { routeText } from '@/features/route/route-text';
+import { foundAs, routeText } from '@/features/route/route-text';
 import { HEADLINES, toVariant } from '@/lib/value-prop';
 
 describe('toVariant', () => {
@@ -44,6 +44,19 @@ describe('routeText', () => {
         'Total: 51 min, 25.5 mi (estimated)',
         'Google Maps: https://www.google.com/maps/dir/?api=1',
       ].join('\n'),
+    );
+  });
+});
+
+describe('foundAs', () => {
+  it('is null when the match reads the same as what was typed', () => {
+    expect(foundAs('1200 5th Ave S, Naples', '1200 5th ave s naples')).toBeNull();
+    expect(foundAs('  Naples shop ', 'Naples shop')).toBeNull();
+  });
+
+  it('is the resolved address when it differs', () => {
+    expect(foundAs('400 Santa Barbara Blvd N', 'Santa Barbara Boulevard North, Cape Coral')).toBe(
+      'Santa Barbara Boulevard North, Cape Coral',
     );
   });
 });

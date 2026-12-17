@@ -25,3 +25,10 @@ export function routeText(input: RouteTextInput): string {
   lines.push(`Google Maps: ${input.mapsUrl}`);
   return lines.join('\n');
 }
+
+const comparable = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** What to show as "Found as: …": the resolved address, or null when it reads the same as typed. */
+export function foundAs(typed: string, resolved: string): string | null {
+  return comparable(typed) === comparable(resolved) ? null : resolved;
+}

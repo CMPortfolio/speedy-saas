@@ -1,0 +1,122 @@
+import { parseDelimited, type Row } from '@speedy/ui/csv';
+
+/**
+ * Turn pasted text or an uploaded CSV into stops. Pure: no React, no network.
+ * Caps: 10 stops (extras are dropped and counted) and 200 characters per address (cut and
+ * counted), so the page can say what happened.
+ */
+export const MAX_STOPS = 10;
+export const MAX_ADDRESS_LENGTH = 200;
+
+/** The downloadable template, `route-planner-template.csv`. */
+export const TEMPLATE_CSV =
+  'name,address\n' +
+  '"Smith repair","1200 5th Ave S, Naples, FL 34102"\n' +
+  '"Lopez install","2000 Main St, Fort Myers, FL 33901"\n';
+
+export interface ParsedStop {
+  /** From a name column, shown under the address. Never sent to the server or analytics. */
+  name?: string;
+  address: string;
+}
+
+export interface ParseResult {
+  stops: ParsedStop[];
+  /** Rows past the 10-stop cap that were left out. */
+  dropped: number;
+  /** Addresses cut to 200 characters. */
+  truncated: number;
+}
+
+function collect(candidates: ParsedStop[], room: number): ParseResult {
+  let truncated = 0;
+  const usable = candidates.filter((c) => c.address !== '');
+  const kept = usable.slice(0, Math.max(0, room)).map((c) => {
+    if (c.address.length <= MAX_ADDRESS_LENGTH) return c;
+    truncated += 1;
+    return { ...c, address: c.address.slice(0, MAX_ADDRESS_LENGTH).trim() };
+  });
+  return { stops: kept, dropped: usable.length - kept.length, truncated };
+}
+
+/** One address per line. `room` is how many more stops fit on the page (default 10). */
+export function parsePaste(text: string, room: number = MAX_STOPS): ParseResult {
+  const lines = text.split(/\r?\n/).map((line) => ({ address: line.trim() }));
+  return collect(lines, room);
+}
+
+const ADDRESS_HEADERS = ['address', 'street address', 'street'];
+
+interface Columns {
+  address: number;
+  name: number;
+  first: number;
+  last: number;
+  city: number;
+  state: number;
+  postal: number;
+  width: number;
+}
+
+function findColumns(header: Row): Columns | null {
+  const cells = header.map((c) => c.trim().toLowerCase());
+  const address = cells.findIndex((c) => ADDRESS_HEADERS.includes(c));
+  if (address === -1) return null;
+  const at = (...names: string[]) => cells.findIndex((c) => names.includes(c));
+  return {
+    address,
+    name: at('name', 'company name', 'customer', 'customer name'),
+    first: at('first name'),
+    last: at('last name'),
+    city: at('city'),
+    state: at('state/region', 'state'),
+    postal: at('postal code', 'zip', 'zip code'),
+    width: cells.length,
+  };
+}
+
+const joinParts = (parts: (string | undefined)[]) =>
+  parts
+    .map((p) => (p ?? '').trim())
+    .filter(Boolean)
+    .join(', ');
+
+function nameOf(row: Row, cols: Columns): string | undefined {
+  const name =
+    cols.name >= 0
+      ? (row[cols.name] ?? '')
+      : [row[cols.first], row[cols.last]].filter(Boolean).join(' ');
+  return name.trim() || undefined;
+}
+
+function addressOf(row: Row, cols: Columns): string {
+  if (cols.city >= 0 || cols.state >= 0 || cols.postal >= 0) {
+    const statePostal = `${row[cols.state] ?? ''} ${row[cols.postal] ?? ''}`.trim();
+    return joinParts([row[cols.address], row[cols.city], statePostal]);
+  }
+  // Unquoted commas inside the address spill into extra cells: take them back.
+  const spill = Math.max(0, row.length - cols.width);
+  return joinParts(row.slice(cols.address, cols.address + 1 + spill));
+}
+
+function toStop(row: Row, cols: Columns): ParsedStop {
+  const name = nameOf(row, cols);
+  const address = addressOf(row, cols);
+  return name ? { name, address } : { address };
+}
+
+/**
+ * A CSV file: the template (`name,address`), a lone `address` / `street address` column,
+ * HubSpot's export (`Street Address`, `City`, `State/Region`, `Postal Code`), or no header at
+ * all (each line is one address).
+ */
+export function parseCsv(text: string, room: number = MAX_STOPS): ParseResult {
+  const rows = parseDelimited(text);
+  const [header] = rows;
+  if (!header) return { stops: [], dropped: 0, truncated: 0 };
+  const cols = findColumns(header);
+  const stops = cols
+    ? rows.slice(1).map((row) => toStop(row, cols))
+    : rows.map((row) => ({ address: joinParts(row) }));
+  return collect(stops, room);
+}

@@ -142,6 +142,40 @@ describe('createNominatimGeocoder', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
+  it('adds the OSM city, state and ZIP to a street-only match typed without a ZIP', async () => {
+    const streetOnly = [
+      {
+        lat: '26.65',
+        lon: '-81.98',
+        display_name: 'Santa Barbara Boulevard North, Cape Coral, Florida, 33990, United States',
+        address: {
+          road: 'Santa Barbara Boulevard North',
+          city: 'Cape Coral',
+          'ISO3166-2-lvl4': 'US-FL',
+          postcode: '33990',
+        },
+      },
+    ];
+    const geocoder = setup((async () => json(streetOnly)) as unknown as typeof fetch);
+    const bare = await geocoder.geocode('400 Santa Barbara Blvd N');
+    expect(bare.ok && bare.value?.address).toBe('400 Santa Barbara Blvd N, Cape Coral, FL 33990');
+    const withCity = await geocoder.geocode('400 Santa Barbara Blvd N, Cape Coral');
+    expect(withCity.ok && withCity.value?.address).toBe(
+      '400 Santa Barbara Blvd N, Cape Coral, FL 33990',
+    );
+  });
+
+  it('shares one request between identical lookups already in flight', async () => {
+    const fetchImpl = vi.fn(async () => json(naplesHit));
+    const geocoder = setup(fetchImpl as unknown as typeof fetch);
+    const [a, b] = await Promise.all([
+      geocoder.geocode('1200 5th Ave S, Naples, FL'),
+      geocoder.geocode('1200 5TH AVE S,  NAPLES, FL'),
+    ]);
+    expect(a).toEqual(b);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps the typed address when the match lost the house number (street-only match)', async () => {
     const streetOnly = [
       {
@@ -231,6 +265,16 @@ describe('createOsrmMatrix', () => {
       const osrm = createOsrmMatrix({ fetch: (async () => res) as unknown as typeof fetch });
       expect((await osrm.table(points)).ok).toBe(false);
     }
+  });
+
+  it('goes through its own queue and is an error (so the plan estimates) when it is busy', async () => {
+    const fetchImpl = vi.fn(async () => json({}, 500));
+    const queue = createRateQueue({ intervalMs: 1000, maxPending: 1, ...fakeClock() });
+    const osrm = createOsrmMatrix({ fetch: fetchImpl as unknown as typeof fetch, queue });
+    const [first, second] = await Promise.all([osrm.table(points), osrm.table(points)]);
+    expect(first.ok).toBe(false);
+    expect(!second.ok && second.error.code).toBe('busy');
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it('is an error when the network fails', async () => {

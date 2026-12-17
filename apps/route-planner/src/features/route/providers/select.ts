@@ -33,12 +33,13 @@ export function chooseProviders(env: ProviderEnv, fetchImpl: typeof fetch = fetc
       fallback: haversineMatrix(),
     };
   }
-  // One queue per process: Nominatim allows at most 1 request per second from us in total.
+  // One queue per service per process: at most 1 request per second to each public server.
   const queue = createRateQueue({ intervalMs: 1000, maxPending: 30 });
+  const osrmQueue = createRateQueue({ intervalMs: 1000, maxPending: 10 });
   return {
     kind: 'osm',
     geocoder: createNominatimGeocoder({ fetch: fetchImpl, queue, cacheSize: 2000 }),
-    matrix: createOsrmMatrix({ fetch: fetchImpl }),
+    matrix: createOsrmMatrix({ fetch: fetchImpl, queue: osrmQueue }),
     fallback: haversineMatrix(),
   };
 }

@@ -1,4 +1,4 @@
-import { appError, err, ok } from '@speedy/lib/result';
+import { appError, err, ok, type Result } from '@speedy/lib/result';
 import { z } from 'zod';
 
 import { LruCache } from './lru';
@@ -47,9 +47,17 @@ export function formatAddress(hit: Hit): string {
  * owner typed one, the typed address is more precise for Google, so keep it.
  */
 function linkAddress(hit: Hit, query: string): string {
+  const a = hit.address;
   const typedNumber = /^\s*\d/.test(query);
-  if (typedNumber && hit.address?.road && !hit.address.house_number) return query;
-  return formatAddress(hit);
+  if (!typedNumber || !a?.road || a.house_number) return formatAddress(hit);
+  if (/\b\d{5}\b/.test(query.replace(/^\s*\d+/, ''))) return query;
+  // No ZIP typed: add the city, state and ZIP OSM found, skipping what's already there.
+  const city = a.city ?? a.town ?? a.village ?? a.hamlet;
+  const state = a['ISO3166-2-lvl4']?.replace(/^US-/, '') ?? a.state;
+  const statePostal = [state, a.postcode].filter(Boolean).join(' ');
+  const typed = query.toLowerCase();
+  const extra = [city, statePostal].filter((part) => part && !typed.includes(part.toLowerCase()));
+  return [query.trim(), ...extra].join(', ');
 }
 
 const normalise = (q: string) => q.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -83,20 +91,31 @@ export function createNominatimGeocoder(options: NominatimOptions): Geocoder {
     return { lat: hit.lat, lon: hit.lon, address: linkAddress(hit, query) };
   };
 
+  const fresh = async (key: string, query: string): Promise<Result<Place | null>> => {
+    const result = await options.queue.run(() => lookup(query.trim()));
+    if (!result.ok) {
+      return err(
+        result.error.code === 'busy'
+          ? result.error
+          : appError('geocoder_failed', 'The address lookup failed.', result.error.cause),
+      );
+    }
+    cache.set(key, result.value);
+    return ok(result.value);
+  };
+
+  // Identical lookups already on their way share one request instead of queueing twice.
+  const inFlight = new Map<string, Promise<Result<Place | null>>>();
+
   return {
-    async geocode(query) {
+    geocode(query) {
       const key = normalise(query);
-      if (cache.has(key)) return ok(cache.get(key) ?? null);
-      const result = await options.queue.run(() => lookup(query.trim()));
-      if (!result.ok) {
-        return err(
-          result.error.code === 'busy'
-            ? result.error
-            : appError('geocoder_failed', 'The address lookup failed.', result.error.cause),
-        );
-      }
-      cache.set(key, result.value);
-      return ok(result.value);
+      if (cache.has(key)) return Promise.resolve(ok(cache.get(key) ?? null));
+      const pending = inFlight.get(key);
+      if (pending) return pending;
+      const request = fresh(key, query).finally(() => inFlight.delete(key));
+      inFlight.set(key, request);
+      return request;
     },
   };
 }

@@ -160,6 +160,42 @@ describe('planRoute: wrong matches and near-ties', () => {
     });
   });
 
+  it('a far-off start is the wrong match when the stops agree with each other', async () => {
+    const spots: Record<string, { lat: number; lon: number }> = {
+      jax: { lat: 30.332, lon: -81.656 }, // Jacksonville
+      naples: { lat: 26.142, lon: -81.795 },
+      fortmyers: { lat: 26.64, lon: -81.872 },
+    };
+    const geocoder = { geocode: async (q: string) => ok({ ...spots[q]!, address: q }) };
+    const r = await planRoute(
+      { start: 'jax', stops: ['naples', 'fortmyers'], returnToStart: false },
+      fakeDeps({ geocoder }),
+    );
+    expect(r).toEqual({
+      ok: false,
+      error: {
+        code: 'not_found',
+        message: "We couldn't find this address. Check it and try again.",
+        badIndexes: [],
+        badStart: true,
+      },
+    });
+  });
+
+  it('with no typed start, a far first stop is flagged instead of the rest', async () => {
+    const spots: Record<string, { lat: number; lon: number }> = {
+      jax: { lat: 30.332, lon: -81.656 },
+      naples: { lat: 26.142, lon: -81.795 },
+      fortmyers: { lat: 26.64, lon: -81.872 },
+    };
+    const geocoder = { geocode: async (q: string) => ok({ ...spots[q]!, address: q }) };
+    const r = await planRoute(
+      { stops: ['jax', 'naples', 'fortmyers'], returnToStart: false },
+      fakeDeps({ geocoder }),
+    );
+    expect(!r.ok && r.error.badIndexes).toEqual([0]);
+  });
+
   it('keeps the typed order when it is within a minute of the best', async () => {
     // Typed 0 -> 1 -> 2 costs 30 s more than the best, 0 -> 2 -> 1.
     const seconds = [

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { cell, routeCost, solveRoute } from './held-karp';
 import { MAX_ADDRESS_LENGTH, MAX_STOPS } from './parse-stops';
 import { haversineMeters } from './providers/haversine';
-import type { Geocoder, Matrix, MatrixProvider, Place } from './providers/types';
+import type { Geocoder, LatLon, Matrix, MatrixProvider, Place } from './providers/types';
 import type { Totals } from './savings';
 
 /**
@@ -12,7 +12,7 @@ import type { Totals } from './savings';
  * the injected providers, so tests never touch OpenStreetMap or OSRM.
  */
 export const NOT_FOUND_MESSAGE = "We couldn't find this address. Check it and try again.";
-/** A stop farther than this from the start is treated as a wrong match. */
+/** A point farther than this from the main group of points is treated as a wrong match. */
 export const MAX_DISTANCE_METERS = 150 * 1609.344;
 /** Keep the typed order unless the best saves at least this much. */
 export const KEEP_TYPED_SECONDS = 60;
@@ -103,10 +103,28 @@ async function geocodeAll(
     const place = places[i];
     return place ? [{ ...place, stopIndex: w.stopIndex }] : [];
   });
-  // A match far from the start is almost always the wrong place with the same street name.
-  const [origin] = points;
-  const far = points.filter((p) => origin && haversineMeters(origin, p) > MAX_DISTANCE_METERS);
+  const far = outliers(points);
   return far.length ? err(notFound(far)) : ok(points);
+}
+
+const near = (a: LatLon, b: LatLon) => haversineMeters(a, b) <= MAX_DISTANCE_METERS;
+
+/**
+ * A match far from the others is almost always the wrong place with the same street name.
+ * The reference is the point with the most others within 150 miles (the earliest on a tie),
+ * so a wrong start is flagged instead of every correct stop.
+ */
+function outliers<P extends LatLon>(points: P[]): P[] {
+  let reference = points[0];
+  let best = -1;
+  for (const p of points) {
+    const count = points.filter((q) => near(p, q)).length;
+    if (count > best) {
+      best = count;
+      reference = p;
+    }
+  }
+  return reference ? points.filter((p) => !near(reference, p)) : [];
 }
 
 function notFound(points: { stopIndex: number | null }[]): PlanError {

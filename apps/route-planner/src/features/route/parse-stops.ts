@@ -98,11 +98,24 @@ function addressOf(row: Row, cols: Columns): string {
     const statePostal = `${row[cols.state] ?? ''} ${row[cols.postal] ?? ''}`.trim();
     return joinParts([row[cols.address], row[cols.city], statePostal]);
   }
-  // Unquoted commas inside the address spill into extra cells. Only when the address is the
-  // last column can we tell they belong to it, so only then are they joined back.
-  const isLast = cols.address === cols.width - 1;
-  const spill = isLast ? Math.max(0, row.length - cols.width) : 0;
-  return joinParts(row.slice(cols.address, cols.address + 1 + spill));
+  return (row[cols.address] ?? '').trim();
+}
+
+/**
+ * Unquoted commas inside the address spill it into extra cells. They can be joined back when
+ * every column after the address holds a single cell that never contains a comma (minutes),
+ * or when there is none: those values are taken from the end of the row and the cells in
+ * between belong to the address. A name after the address could hold a comma, so that case
+ * isn't guessed.
+ */
+function unspill(row: Row, cols: Columns): Row {
+  const spill = row.length - cols.width;
+  if (spill <= 0) return row;
+  for (let i = cols.address + 1; i < cols.width; i += 1) {
+    if (i !== cols.minutes) return row;
+  }
+  const address = joinParts(row.slice(cols.address, cols.address + 1 + spill));
+  return [...row.slice(0, cols.address), address, ...row.slice(cols.address + 1 + spill)];
 }
 
 export const MAX_JOB_MINUTES = 600;
@@ -135,7 +148,7 @@ export function parseCsv(text: string, room: number = MAX_STOPS): ParseResult {
   if (!header) return { stops: [], dropped: 0, truncated: 0 };
   const cols = findColumns(header);
   const stops = cols
-    ? rows.slice(1).map((row) => toStop(row, cols))
+    ? rows.slice(1).map((row) => toStop(unspill(row, cols), cols))
     : rows.map((row) => ({ address: joinParts(row) }));
   return collect(stops, room);
 }

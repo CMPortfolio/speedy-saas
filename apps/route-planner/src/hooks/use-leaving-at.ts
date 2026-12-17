@@ -3,8 +3,9 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * "Leaving at", remembered in localStorage. It is the only thing Route Planner keeps in the
- * browser. The server render always shows the default, so hydration matches.
+ * "Leaving at", remembered in localStorage under its own key. PostHog (when a key is set)
+ * also keeps its anonymous visitor ID in the browser; see the privacy page. The server
+ * render always shows the default, so hydration matches.
  */
 export const DEFAULT_LEAVING_AT = '08:00';
 const STORAGE_KEY = 'route-planner:leaving-at';

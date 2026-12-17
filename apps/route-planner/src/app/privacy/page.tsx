@@ -38,6 +38,10 @@ export default function PrivacyPage() {
           how many minutes it saved, and which trade you picked if you answered. These counts never
           include addresses or names. Session recording and automatic click tracking are off.
         </p>
+        <p>
+          Our usage analytics (PostHog) keeps an anonymous visitor ID on your phone so we can count
+          return visits. It never includes your addresses.
+        </p>
       </section>
       <section className="space-y-2">
         <h2 className="text-2xl text-ink">Google Maps</h2>

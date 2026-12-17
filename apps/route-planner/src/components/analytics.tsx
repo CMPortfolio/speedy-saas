@@ -12,7 +12,7 @@ import {
 } from 'react';
 import type { ReactNode } from 'react';
 
-import { toVariant, VALUE_PROP_FLAG, type Variant } from '@/lib/value-prop';
+import { FLAG_WAIT_MS, toVariant, VALUE_PROP_FLAG, type Variant } from '@/lib/value-prop';
 
 /**
  * PostHog usage analytics. The only place posthog-js is imported. Without
@@ -61,8 +61,6 @@ const AnalyticsContext = createContext<Analytics>({ variant: 'A', capture: () =>
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com';
-/** If flags never load, still count the visit (as variant A) after this long. */
-const FLAG_WAIT_MS = 3000;
 
 let started = false;
 

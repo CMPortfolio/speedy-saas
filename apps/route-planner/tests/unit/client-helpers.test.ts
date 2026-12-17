@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { foundAs, routeText } from '@/features/route/route-text';
-import { HEADLINES, toVariant } from '@/lib/value-prop';
+import { FLAG_WAIT_MS, HEADLINES, toVariant } from '@/lib/value-prop';
+
+describe('FLAG_WAIT_MS', () => {
+  it('waits 1.5 s for the value-prop flag before settling on A', () => {
+    expect(FLAG_WAIT_MS).toBe(1500);
+  });
+});
 
 describe('toVariant', () => {
   it('maps the flag value to A, B or C, falling back to A', () => {

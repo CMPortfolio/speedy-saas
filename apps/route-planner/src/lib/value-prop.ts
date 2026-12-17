@@ -3,6 +3,9 @@ export type Variant = 'A' | 'B' | 'C';
 
 export const VALUE_PROP_FLAG = 'value-prop';
 
+/** How long the page waits for the flag before settling on A (the headline is blank till then). */
+export const FLAG_WAIT_MS = 1500;
+
 export const HEADLINES: Record<Variant, string> = {
   A: 'Fewer miles. More jobs.',
   B: 'Cut your gas bill.',

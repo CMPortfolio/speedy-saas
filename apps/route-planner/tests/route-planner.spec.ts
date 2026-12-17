@@ -1,0 +1,146 @@
+import { fileURLToPath } from 'node:url';
+
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * The one moment, on a phone, with fake providers (ROUTE_PROVIDERS=fake, set by
+ * playwright.config.ts): type stops in a zig-zag order, get the fastest order, the savings and
+ * a Google Maps link. Fake places: Naples shop, Bonita Springs job, Estero job, Cape Coral job,
+ * Fort Myers job, south to north. Anything with "nowhere" is not found.
+ */
+const HUBSPOT = fileURLToPath(new URL('./fixtures/hubspot.csv', import.meta.url));
+
+async function typeStops(page: Page, stops: string[]) {
+  for (let i = 0; i < stops.length; i += 1) {
+    if (i >= 3) await page.getByRole('button', { name: 'Add stop' }).click();
+    await page.getByLabel(`Stop ${i + 1}`, { exact: true }).fill(stops[i]!);
+  }
+}
+
+async function tapHeight(page: Page, name: string, role: 'button' | 'link' = 'button') {
+  const box = await page.getByRole(role, { name }).boundingBox();
+  return box?.height ?? 0;
+}
+
+test('zig-zag stops come back in the fastest order with savings and a Maps link', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  await typeStops(page, [
+    'Naples shop',
+    'Fort Myers job',
+    'Bonita Springs job',
+    'Cape Coral job',
+    'Estero job',
+  ]);
+  expect(await tapHeight(page, 'Find the fastest order')).toBeGreaterThanOrEqual(44);
+  expect(await tapHeight(page, 'Remove stop 1')).toBeGreaterThanOrEqual(44);
+  await page.getByRole('button', { name: 'Find the fastest order' }).click();
+
+  const result = page.getByTestId('plan-result');
+  await expect(result.getByRole('heading', { name: 'Fastest order' })).toBeVisible();
+  const items = result.getByRole('list', { name: 'Fastest order' }).getByRole('listitem');
+  await expect(items).toHaveCount(5);
+  await expect(items.nth(0)).toContainText('Start: Naples shop');
+  await expect(items.nth(1)).toContainText('Bonita Springs job');
+  await expect(items.nth(2)).toContainText('Estero job');
+  await expect(items.nth(3)).toContainText('Cape Coral job');
+  await expect(items.nth(4)).toContainText('Fort Myers job');
+  await expect(items.nth(1)).toContainText(/\d+ min · [\d.]+ mi/);
+
+  await expect(result.getByTestId('totals')).toContainText(/Total: .*mi/);
+  await expect(result.getByTestId('savings')).toContainText(/You save \d+ min and [\d.]+ mi/);
+  await expect(result.getByTestId('savings')).toContainText(/\$\d+\.\d\d in gas/);
+
+  // Gas math is editable: doubling the price doubles the dollars.
+  const dollars = async () =>
+    Number((await result.getByTestId('savings').innerText()).match(/\$(\d+\.\d\d)/)![1]);
+  const before = await dollars();
+  await result.getByText('Gas math').click();
+  await result.getByLabel('Price per gallon ($)').fill('6.40');
+  await expect.poll(dollars).toBeCloseTo(before * 2, 1);
+
+  const maps = result.getByTestId('open-maps');
+  const href = await maps.getAttribute('href');
+  const url = new URL(href!);
+  expect(`${url.origin}${url.pathname}`).toBe('https://www.google.com/maps/dir/');
+  expect(url.searchParams.get('origin')).toBe('Naples shop, FL');
+  expect(url.searchParams.get('destination')).toBe('Fort Myers job, FL');
+  expect(url.searchParams.get('waypoints')).toBe(
+    'Bonita Springs job, FL|Estero job, FL|Cape Coral job, FL',
+  );
+  expect(url.searchParams.get('travelmode')).toBe('driving');
+  expect((await maps.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+  await result.getByRole('button', { name: 'Copy route' }).click();
+  await expect(result.getByText('Copied.')).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain('Fastest route');
+  expect(copied).toContain('1. Bonita Springs job');
+
+  await page.getByRole('button', { name: 'HVAC' }).click();
+  await expect(page.getByText('Thanks.')).toBeVisible();
+});
+
+test('a typed order that is already best says so', async ({ page }) => {
+  await page.goto('/');
+  await typeStops(page, ['Naples shop', 'Bonita Springs job', 'Estero job']);
+  await page.getByRole('button', { name: 'Find the fastest order' }).click();
+  await expect(page.getByText('Your order was already the fastest.')).toBeVisible();
+});
+
+test('an address that cannot be found is flagged on its row; removing it lets the plan run', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await typeStops(page, ['Naples shop', '1 Nowhere Lane', 'Estero job']);
+  await page.getByRole('button', { name: 'Find the fastest order' }).click();
+  await expect(
+    page.getByText("We couldn't find this address. Check it and try again."),
+  ).toBeVisible();
+  await expect(page.getByLabel('Stop 2', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByTestId('plan-result')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Remove stop 2' }).click();
+  await page.getByRole('button', { name: 'Find the fastest order' }).click();
+  await expect(page.getByTestId('plan-result')).toBeVisible();
+});
+
+test('pasting more than 10 stops keeps 10 and says so; round trip comes back to start', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByText('Paste a list or upload a spreadsheet').click();
+  const lines = Array.from({ length: 12 }, (_, i) => `${i + 1} Palm St`).join('\n');
+  await page.getByLabel('Paste addresses, one per line').fill(lines);
+  await page.getByRole('button', { name: 'Add these stops' }).click();
+  await expect(page.getByTestId('stop-row')).toHaveCount(10);
+  await expect(
+    page.getByText('Route Planner takes up to 10 stops, so 2 were left out.'),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add stop' })).toBeDisabled();
+
+  await page.getByLabel('Starting from').fill('Naples shop');
+  await page.getByLabel('Come back to start').check();
+  await page.getByRole('button', { name: 'Find the fastest order' }).click();
+  const items = page.getByRole('list', { name: 'Fastest order' }).getByRole('listitem');
+  await expect(items).toHaveCount(12);
+  await expect(items.last()).toContainText('Back to start');
+  // Start + 10 stops + return needs 10 waypoints; Google takes 9, so the link ends early.
+  await expect(page.getByText(/the link ends at your last stop/)).toBeVisible();
+});
+
+test('a HubSpot CSV fills the rows; the template downloads', async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('Paste a list or upload a spreadsheet').click();
+  await page.getByLabel('Upload a CSV file').setInputFiles(HUBSPOT);
+  await expect(page.getByLabel('Stop 1', { exact: true })).toHaveValue('Fort Myers job');
+  await expect(page.getByLabel('Stop 2', { exact: true })).toHaveValue('Estero job');
+  await expect(page.getByText('Ana Ruiz')).toBeVisible();
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download the template' }).click();
+  expect((await download).suggestedFilename()).toBe('route-planner-template.csv');
+});

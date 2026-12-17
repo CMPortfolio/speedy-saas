@@ -65,7 +65,7 @@ export function ImportPanel({ onPaste, onCsv, onTemplate }: ImportPanelProps) {
             }}
           />
           <p className="text-sm text-muted">
-            Columns: name, address. HubSpot exports work too.{' '}
+            Columns: name, address, minutes (time on site). HubSpot exports work too.{' '}
             <a
               href="/route-planner-template.csv"
               download="route-planner-template.csv"

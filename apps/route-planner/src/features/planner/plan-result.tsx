@@ -109,7 +109,7 @@ export function PlanResult({ plan, capture }: { plan: PlanView; capture: Capture
         </Alert>
       )}
 
-      <DaySummary schedule={schedule} />
+      <DaySummary schedule={schedule} legCount={data.legs.length} estimated={data.estimated} />
 
       <div data-testid="savings">
         {savings.alreadyFastest ? (

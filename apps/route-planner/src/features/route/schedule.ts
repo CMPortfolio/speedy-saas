@@ -1,3 +1,5 @@
+import { formatDuration } from './savings';
+
 /**
  * The day's schedule, worked out in the browser from the leg drive times the API returns and
  * the time on site the owner set per stop. Job length never changes the order: the time on
@@ -120,4 +122,28 @@ export function oneMoreJob(
     ? Math.round(set.reduce((sum, v) => sum + v, 0) / set.length)
     : DEFAULT_JOB_MINUTES;
   return minutesSaved >= m && minutesSaved >= MIN_SAVED_FOR_EXTRA_JOB ? m : null;
+}
+
+export interface SummaryLines {
+  /** "Done by 2:45 PM", "Done by 2:45 PM (estimated)" or "Runs past midnight". */
+  headline: string;
+  /** "4 hr 10 min driving + 3 hr on jobs"; parts with nothing in them are left out. */
+  split: string | null;
+}
+
+const asDuration = (m: number) => formatDuration(m * 60);
+
+export function summaryLines(
+  schedule: Schedule,
+  context: { legCount: number; estimated: boolean },
+): SummaryLines {
+  const done = `Done by ${formatClock(schedule.doneBy)}${context.estimated ? ' (estimated)' : ''}`;
+  const parts = [
+    context.legCount > 0 ? `${asDuration(schedule.drivingMinutes)} driving` : null,
+    schedule.jobMinutes > 0 ? `${asDuration(schedule.jobMinutes)} on jobs` : null,
+  ].filter((p): p is string => p !== null);
+  return {
+    headline: schedule.pastMidnight ? 'Runs past midnight' : done,
+    split: parts.length ? parts.join(' + ') : null,
+  };
 }

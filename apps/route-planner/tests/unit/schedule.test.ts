@@ -6,6 +6,7 @@ import {
   JOB_LENGTH_OPTIONS,
   oneMoreJob,
   parseClock,
+  summaryLines,
 } from '@/features/route/schedule';
 
 const MIN = 60;
@@ -154,5 +155,59 @@ describe('oneMoreJob', () => {
   it('never offers a job when under 15 minutes were saved', () => {
     expect(oneMoreJob(10, [5, 10])).toBeNull();
     expect(oneMoreJob(15, [5, 10])).toBe(8);
+  });
+});
+
+describe('summaryLines', () => {
+  const day = buildSchedule({
+    leaveAt: 480,
+    legSeconds: [250 * MIN],
+    jobMinutes: [null, 180],
+    returnToStart: false,
+  });
+
+  it('done by, then the driving and jobs split', () => {
+    expect(summaryLines(day, { legCount: 1, estimated: false })).toEqual({
+      headline: 'Done by 3:10 PM',
+      split: '4 hr 10 min driving + 3 hr on jobs',
+    });
+  });
+
+  it('says (estimated) when the drive times are the straight-line estimate', () => {
+    expect(summaryLines(day, { legCount: 1, estimated: true }).headline).toBe(
+      'Done by 3:10 PM (estimated)',
+    );
+  });
+
+  it('hides the driving part when there are no legs', () => {
+    const single = buildSchedule({
+      leaveAt: 480,
+      legSeconds: [],
+      jobMinutes: [60],
+      returnToStart: false,
+    });
+    expect(summaryLines(single, { legCount: 0, estimated: false })).toEqual({
+      headline: 'Done by 9:00 AM',
+      split: '1 hr on jobs',
+    });
+    const bare = buildSchedule({
+      leaveAt: 480,
+      legSeconds: [],
+      jobMinutes: [null],
+      returnToStart: false,
+    });
+    expect(summaryLines(bare, { legCount: 0, estimated: false }).split).toBeNull();
+  });
+
+  it('past midnight replaces done by', () => {
+    const late = buildSchedule({
+      leaveAt: 23 * 60,
+      legSeconds: [90 * MIN],
+      jobMinutes: [null, null],
+      returnToStart: false,
+    });
+    expect(summaryLines(late, { legCount: 1, estimated: true }).headline).toBe(
+      'Runs past midnight',
+    );
   });
 });
